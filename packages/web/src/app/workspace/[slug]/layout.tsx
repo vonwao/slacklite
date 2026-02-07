@@ -44,6 +44,53 @@ export default async function WorkspaceLayout({
     .eq('is_archived', false)
     .order('name');
 
+  // Get DM channels for this workspace
+  const { data: dmChannels } = await supabase
+    .from('direct_message_channels')
+    .select('id, created_at')
+    .eq('workspace_id', workspace.id)
+    .order('created_at', { ascending: false });
+
+  // Get DM members with user data for display
+  const dmChannelIds = (dmChannels ?? []).map((d) => d.id);
+  const { data: dmMembers } = dmChannelIds.length > 0
+    ? await supabase
+        .from('direct_message_members')
+        .select('dm_channel_id, user_id, user:users(id, display_name, email)')
+        .in('dm_channel_id', dmChannelIds)
+    : { data: [] };
+
+  // Build DM list with display names
+  const dmList = (dmChannels ?? []).map((dm) => {
+    const members = (dmMembers ?? []).filter((m) => m.dm_channel_id === dm.id);
+    const otherMembers = members.filter((m) => m.user_id !== user.id);
+    const displayName = otherMembers
+      .map((m) => {
+        const u = m.user as unknown as { display_name: string | null; email: string };
+        return u.display_name || u.email;
+      })
+      .join(', ');
+    return {
+      id: dm.id,
+      displayName: displayName || 'You',
+      memberCount: members.length,
+      isGroup: members.length > 2,
+    };
+  });
+
+  // Get workspace members for starting new DMs
+  const { data: allMembers } = await supabase
+    .from('workspace_members')
+    .select('user_id, user:users(id, display_name, email)')
+    .eq('workspace_id', workspace.id);
+
+  const workspaceUsers = (allMembers ?? [])
+    .filter((m) => m.user_id !== user.id)
+    .map((m) => {
+      const u = m.user as unknown as { id: string; display_name: string | null; email: string };
+      return { id: u.id, display_name: u.display_name, email: u.email };
+    });
+
   // Get all workspaces for the sidebar
   const { data: memberships } = await supabase
     .from('workspace_members')
@@ -76,6 +123,8 @@ export default async function WorkspaceLayout({
             workspace={workspace}
             channels={channels ?? []}
             role={membership.role}
+            dmList={dmList}
+            workspaceUsers={workspaceUsers}
           />
         </div>
 
@@ -89,6 +138,8 @@ export default async function WorkspaceLayout({
               role={membership.role}
               workspaces={workspaces}
               currentSlug={slug}
+              dmList={dmList}
+              workspaceUsers={workspaceUsers}
             />
             <span className="font-semibold text-sm text-foreground truncate">
               {workspace.name}

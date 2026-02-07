@@ -24,18 +24,35 @@ interface Workspace {
   icon_url?: string | null;
 }
 
+interface DMItem {
+  id: string;
+  displayName: string;
+  memberCount: number;
+  isGroup: boolean;
+}
+
+interface WorkspaceUser {
+  id: string;
+  display_name: string | null;
+  email: string;
+}
+
 export function MobileNavToggle({
   workspace,
   channels,
   role,
   workspaces,
   currentSlug,
+  dmList = [],
+  workspaceUsers = [],
 }: {
   workspace: { id: string; name: string; slug: string };
   channels: ChannelItem[];
   role: string;
   workspaces: Workspace[];
   currentSlug: string;
+  dmList?: DMItem[];
+  workspaceUsers?: WorkspaceUser[];
 }) {
   const [open, setOpen] = useState(false);
 
@@ -54,6 +71,8 @@ export function MobileNavToggle({
             workspace={workspace}
             channels={channels}
             role={role}
+            dmList={dmList}
+            workspaceUsers={workspaceUsers}
           />
         </div>
       </SheetContent>
