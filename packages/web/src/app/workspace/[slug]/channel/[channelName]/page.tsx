@@ -55,6 +55,17 @@ export default async function ChannelPage({
     memberCount = count ?? 0;
   }
 
+  // Get workspace members for mention autocomplete
+  const { data: allMembers } = await supabase
+    .from('workspace_members')
+    .select('user_id, user:users(id, display_name, email)')
+    .eq('workspace_id', workspace.id);
+
+  const workspaceUsers = (allMembers ?? []).map((m) => {
+    const u = m.user as unknown as { id: string; display_name: string | null; email: string };
+    return { id: u.id, display_name: u.display_name, email: u.email };
+  });
+
   // Fetch messages with user data
   const { data: messages } = await supabase
     .from('messages')
@@ -124,6 +135,7 @@ export default async function ChannelPage({
         initialThreadInfo={threadInfo}
         currentUserId={user.id}
         currentUserDisplayName={userProfile?.display_name || userProfile?.email || 'Unknown'}
+        workspaceUsers={workspaceUsers}
       />
     </div>
   );

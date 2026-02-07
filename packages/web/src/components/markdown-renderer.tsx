@@ -4,8 +4,47 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import type { Components } from 'react-markdown';
 
+const MENTION_REGEX = /@([\w.-]+(?:\s[\w.-]+)?|channel|here)/g;
+
+function MentionSpan({ name }: { name: string }) {
+  const isSpecial = name === 'channel' || name === 'here';
+  return (
+    <span
+      className={`inline-block rounded px-1 py-0.5 text-xs font-semibold ${
+        isSpecial
+          ? 'bg-yellow-200/60 text-yellow-900 dark:bg-yellow-500/20 dark:text-yellow-300'
+          : 'bg-primary/15 text-primary'
+      }`}
+    >
+      @{name}
+    </span>
+  );
+}
+
+function renderWithMentions(text: string): React.ReactNode[] {
+  const parts: React.ReactNode[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  const regex = new RegExp(MENTION_REGEX.source, 'g');
+
+  while ((match = regex.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push(text.slice(lastIndex, match.index));
+    }
+    parts.push(<MentionSpan key={match.index} name={match[1]} />);
+    lastIndex = match.index + match[0].length;
+  }
+  if (lastIndex < text.length) {
+    parts.push(text.slice(lastIndex));
+  }
+  return parts;
+}
+
 const components: Components = {
-  p: ({ children }) => <p className="mb-1 last:mb-0">{children}</p>,
+  p: ({ children }) => {
+    const processed = processChildren(children);
+    return <p className="mb-1 last:mb-0">{processed}</p>;
+  },
   strong: ({ children }) => <strong className="font-bold">{children}</strong>,
   em: ({ children }) => <em className="italic">{children}</em>,
   del: ({ children }) => <del className="line-through">{children}</del>,
@@ -37,7 +76,10 @@ const components: Components = {
   ),
   ul: ({ children }) => <ul className="list-disc pl-5 my-1">{children}</ul>,
   ol: ({ children }) => <ol className="list-decimal pl-5 my-1">{children}</ol>,
-  li: ({ children }) => <li className="mb-0.5">{children}</li>,
+  li: ({ children }) => {
+    const processed = processChildren(children);
+    return <li className="mb-0.5">{processed}</li>;
+  },
   blockquote: ({ children }) => (
     <blockquote className="border-l-4 border-muted-foreground/30 pl-3 my-1 text-muted-foreground italic">
       {children}
@@ -57,6 +99,23 @@ const components: Components = {
     <td className="border border-border px-2 py-1">{children}</td>
   ),
 };
+
+function processChildren(children: React.ReactNode): React.ReactNode {
+  if (!children) return children;
+  if (typeof children === 'string') {
+    return renderWithMentions(children);
+  }
+  if (Array.isArray(children)) {
+    return children.map((child, i) => {
+      if (typeof child === 'string') {
+        const parts = renderWithMentions(child);
+        return parts.length === 1 ? parts[0] : <span key={i}>{parts}</span>;
+      }
+      return child;
+    });
+  }
+  return children;
+}
 
 interface MarkdownRendererProps {
   content: string;

@@ -4,19 +4,24 @@ import { useState, useRef, useCallback } from 'react';
 import { SendHorizonal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { EmojiPicker } from '@/components/emoji-picker';
+import { MentionsAutocomplete, type MentionUser } from '@/components/mentions-autocomplete';
 import { sendDMMessage } from '@/app/workspace/[slug]/dm/actions';
 
 interface DMComposerProps {
   dmChannelId: string;
   workspaceId: string;
   displayName: string;
+  workspaceUsers?: MentionUser[];
   onTyping?: () => void;
   onStopTyping?: () => void;
 }
 
-export function DMComposer({ dmChannelId, workspaceId, displayName, onTyping, onStopTyping }: DMComposerProps) {
+export function DMComposer({ dmChannelId, workspaceId, displayName, workspaceUsers = [], onTyping, onStopTyping }: DMComposerProps) {
   const [content, setContent] = useState('');
   const [sending, setSending] = useState(false);
+  const [mentionQuery, setMentionQuery] = useState('');
+  const [showMentions, setShowMentions] = useState(false);
+  const [mentionStart, setMentionStart] = useState(-1);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const handleSubmit = useCallback(async () => {
@@ -30,6 +35,7 @@ export function DMComposer({ dmChannelId, workspaceId, displayName, onTyping, on
     if (result.success) {
       setContent('');
       onStopTyping?.();
+      setShowMentions(false);
       if (textareaRef.current) {
         textareaRef.current.style.height = 'auto';
       }
@@ -37,22 +43,80 @@ export function DMComposer({ dmChannelId, workspaceId, displayName, onTyping, on
   }, [content, sending, dmChannelId, workspaceId, onStopTyping]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (showMentions && (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'Tab' || e.key === 'Escape')) {
+      return;
+    }
+    if (showMentions && e.key === 'Enter') {
+      return;
+    }
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       handleSubmit();
     }
   };
 
+  const checkForMention = (value: string, cursorPos: number) => {
+    const textBeforeCursor = value.slice(0, cursorPos);
+    const atIndex = textBeforeCursor.lastIndexOf('@');
+
+    if (atIndex === -1) {
+      setShowMentions(false);
+      return;
+    }
+
+    if (atIndex > 0 && !/\s/.test(textBeforeCursor[atIndex - 1])) {
+      setShowMentions(false);
+      return;
+    }
+
+    const query = textBeforeCursor.slice(atIndex + 1);
+    if ((query.match(/\s/g) || []).length > 1 || query.length > 30) {
+      setShowMentions(false);
+      return;
+    }
+
+    setMentionStart(atIndex);
+    setMentionQuery(query);
+    setShowMentions(true);
+  };
+
   const handleInput = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    setContent(e.target.value);
-    if (e.target.value.trim()) {
+    const value = e.target.value;
+    setContent(value);
+
+    if (value.trim()) {
       onTyping?.();
     } else {
       onStopTyping?.();
     }
+
+    checkForMention(value, e.target.selectionStart ?? value.length);
+
     const textarea = e.target;
     textarea.style.height = 'auto';
     textarea.style.height = Math.min(textarea.scrollHeight, 200) + 'px';
+  };
+
+  const handleMentionSelect = (value: string) => {
+    if (!value) {
+      setShowMentions(false);
+      return;
+    }
+
+    const before = content.slice(0, mentionStart);
+    const after = content.slice(textareaRef.current?.selectionStart ?? content.length);
+    const newContent = `${before}@${value} ${after}`;
+    setContent(newContent);
+    setShowMentions(false);
+
+    requestAnimationFrame(() => {
+      if (textareaRef.current) {
+        const cursorPos = before.length + value.length + 2;
+        textareaRef.current.focus();
+        textareaRef.current.selectionStart = cursorPos;
+        textareaRef.current.selectionEnd = cursorPos;
+      }
+    });
   };
 
   const handleEmojiSelect = (emoji: string) => {
@@ -63,7 +127,14 @@ export function DMComposer({ dmChannelId, workspaceId, displayName, onTyping, on
 
   return (
     <div className="px-4 pb-4">
-      <div className="flex items-end gap-2 rounded-lg border border-border bg-muted p-2">
+      <div className="relative flex items-end gap-2 rounded-lg border border-border bg-muted p-2">
+        <MentionsAutocomplete
+          users={workspaceUsers}
+          query={mentionQuery}
+          visible={showMentions}
+          onSelect={handleMentionSelect}
+          position={{ top: 8, left: 8 }}
+        />
         <EmojiPicker onSelect={handleEmojiSelect} />
         <textarea
           ref={textareaRef}

@@ -6,6 +6,7 @@ import { MessageComposer } from '@/components/message-composer';
 import { TypingIndicator } from '@/components/typing-indicator';
 import { ThreadPanel } from '@/components/thread-panel';
 import { useTypingIndicator } from '@/hooks/use-typing-indicator';
+import type { MentionUser } from '@/components/mentions-autocomplete';
 
 interface User {
   id: string;
@@ -43,6 +44,7 @@ interface ChannelViewProps {
   initialThreadInfo: Record<string, { count: number; lastReplyAt: string }>;
   currentUserId: string;
   currentUserDisplayName: string;
+  workspaceUsers?: MentionUser[];
 }
 
 export function ChannelView({
@@ -54,6 +56,7 @@ export function ChannelView({
   initialThreadInfo,
   currentUserId,
   currentUserDisplayName,
+  workspaceUsers = [],
 }: ChannelViewProps) {
   const [activeThread, setActiveThread] = useState<MessageWithUser | null>(null);
   const { typingUsers, startTyping, stopTyping } = useTypingIndicator(
@@ -78,6 +81,7 @@ export function ChannelView({
           channelId={channelId}
           workspaceId={workspaceId}
           channelName={channelName}
+          workspaceUsers={workspaceUsers}
           onTyping={startTyping}
           onStopTyping={stopTyping}
         />

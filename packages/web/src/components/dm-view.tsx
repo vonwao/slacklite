@@ -6,6 +6,7 @@ import { DMComposer } from '@/components/dm-composer';
 import { DMThreadPanel } from '@/components/dm-thread-panel';
 import { TypingIndicator } from '@/components/typing-indicator';
 import { useTypingIndicator } from '@/hooks/use-typing-indicator';
+import type { MentionUser } from '@/components/mentions-autocomplete';
 
 interface User {
   id: string;
@@ -44,6 +45,7 @@ interface DMViewProps {
   initialThreadInfo: Record<string, { count: number; lastReplyAt: string }>;
   currentUserId: string;
   currentUserDisplayName: string;
+  workspaceUsers?: MentionUser[];
 }
 
 export function DMView({
@@ -55,6 +57,7 @@ export function DMView({
   initialThreadInfo,
   currentUserId,
   currentUserDisplayName,
+  workspaceUsers = [],
 }: DMViewProps) {
   const [activeThread, setActiveThread] = useState<MessageWithUser | null>(null);
   const { typingUsers, startTyping, stopTyping } = useTypingIndicator(
@@ -79,6 +82,7 @@ export function DMView({
           dmChannelId={dmChannelId}
           workspaceId={workspaceId}
           displayName={displayName}
+          workspaceUsers={workspaceUsers}
           onTyping={startTyping}
           onStopTyping={stopTyping}
         />

@@ -4,6 +4,7 @@ import { ChannelSidebar } from '@/components/channel-sidebar';
 import { WorkspaceSidebar } from '@/components/workspace-sidebar';
 import { MobileNavToggle } from '@/components/mobile-nav-toggle';
 import { PresenceProvider } from '@/components/presence-provider';
+import { NotificationProvider } from '@/components/notification-provider';
 
 export default async function WorkspaceLayout({
   children,
@@ -35,6 +36,15 @@ export default async function WorkspaceLayout({
     .single();
 
   if (!membership) notFound();
+
+  // Get current user profile for notifications
+  const { data: userProfile } = await supabase
+    .from('users')
+    .select('display_name, email')
+    .eq('id', user.id)
+    .single();
+
+  const currentUserDisplayName = userProfile?.display_name || userProfile?.email || 'Unknown';
 
   // Get channels (public + private ones user is a member of)
   const { data: channels } = await supabase
@@ -111,6 +121,7 @@ export default async function WorkspaceLayout({
 
   return (
     <PresenceProvider workspaceId={workspace.id} currentUserId={user.id}>
+      <NotificationProvider workspaceId={workspace.id} currentUserId={user.id} currentUserDisplayName={currentUserDisplayName}>
       <div className="flex h-dvh bg-background">
         {/* Column 1: Workspace sidebar (icons) - hidden on mobile */}
         <div className="hidden md:flex">
@@ -148,6 +159,7 @@ export default async function WorkspaceLayout({
           {children}
         </main>
       </div>
+      </NotificationProvider>
     </PresenceProvider>
   );
 }
