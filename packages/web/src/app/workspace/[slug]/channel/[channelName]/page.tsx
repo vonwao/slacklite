@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server';
 import { redirect, notFound } from 'next/navigation';
 import { Hash, Lock, Users } from 'lucide-react';
 import { ChannelView } from '@/components/channel-view';
+import { ChannelHeaderPins } from '@/components/channel-header-pins';
 
 export default async function ChannelPage({
   params,
@@ -66,17 +67,36 @@ export default async function ChannelPage({
     return { id: u.id, display_name: u.display_name, email: u.email };
   });
 
-  // Fetch messages with user data
-  const { data: messages } = await supabase
+  // Fetch messages with user data (newest 50, ascending for display)
+  const { data: messagesDesc } = await supabase
     .from('messages')
     .select('*, user:users(*)')
     .eq('channel_id', channel.id)
     .is('thread_id', null)
-    .order('created_at', { ascending: true })
-    .limit(100);
+    .order('created_at', { ascending: false })
+    .limit(50);
+
+  const messages = (messagesDesc ?? []).reverse();
+  const hasMoreMessages = (messagesDesc ?? []).length === 50;
+
+  // Fetch pinned message IDs for this channel
+  const { data: pinnedRows } = await supabase
+    .from('pinned_messages')
+    .select('message_id')
+    .eq('channel_id', channel.id);
+
+  const pinnedMessageIds = (pinnedRows ?? []).map((p: { message_id: string }) => p.message_id);
+
+  // Fetch bookmarked message IDs for current user
+  const { data: bookmarkRows } = await supabase
+    .from('bookmarks')
+    .select('message_id')
+    .eq('user_id', user.id);
+
+  const bookmarkedMessageIds = (bookmarkRows ?? []).map((b: { message_id: string }) => b.message_id);
 
   // Fetch reactions for these messages
-  const messageIds = (messages ?? []).map((m: { id: string }) => m.id);
+  const messageIds = messages.map((m: { id: string }) => m.id);
   const { data: reactions } = messageIds.length > 0
     ? await supabase
         .from('message_reactions')
@@ -127,9 +147,12 @@ export default async function ChannelPage({
             </span>
           )}
         </div>
-        <div className="flex items-center gap-1 text-muted-foreground text-sm">
-          <Users className="size-4" />
-          <span>{memberCount}</span>
+        <div className="flex items-center gap-3 text-muted-foreground text-sm">
+          <ChannelHeaderPins pinCount={pinnedMessageIds.length} channelId={channel.id} />
+          <div className="flex items-center gap-1">
+            <Users className="size-4" />
+            <span>{memberCount}</span>
+          </div>
         </div>
       </div>
 
@@ -138,10 +161,13 @@ export default async function ChannelPage({
         channelId={channel.id}
         workspaceId={workspace.id}
         channelName={channel.name}
-        initialMessages={messages ?? []}
+        initialMessages={messages}
         initialReactions={reactions ?? []}
         initialAttachments={attachments ?? []}
         initialThreadInfo={threadInfo}
+        initialHasMore={hasMoreMessages}
+        initialPinnedMessageIds={pinnedMessageIds}
+        initialBookmarkedMessageIds={bookmarkedMessageIds}
         currentUserId={user.id}
         currentUserDisplayName={userProfile?.display_name || userProfile?.email || 'Unknown'}
         workspaceUsers={workspaceUsers}

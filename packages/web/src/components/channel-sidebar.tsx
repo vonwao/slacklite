@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Hash, Lock, ChevronDown, Settings, Circle, MessageCircle, Users } from 'lucide-react';
+import { Hash, Lock, ChevronDown, Settings, Circle, MessageCircle, Users, Bookmark } from 'lucide-react';
 import { CreateChannelDialog } from '@/components/create-channel-dialog';
 import { NewDMDialog } from '@/components/new-dm-dialog';
 import { SearchDialog } from '@/components/search-dialog';
@@ -78,6 +78,22 @@ export function ChannelSidebar({
           channels={channels}
           workspaceUsers={workspaceUsers}
         />
+      </div>
+
+      {/* Bookmarks link */}
+      <div className="px-2 pb-1">
+        <Link
+          href={`/workspace/${workspace.slug}/bookmarks`}
+          className={cn(
+            'flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors',
+            pathname === `/workspace/${workspace.slug}/bookmarks`
+              ? 'bg-accent text-accent-foreground font-medium'
+              : 'text-muted-foreground hover:bg-accent/50 hover:text-accent-foreground'
+          )}
+        >
+          <Bookmark className="size-3.5 shrink-0" />
+          <span>Bookmarks</span>
+        </Link>
       </div>
 
       {/* Channel + DM list */}

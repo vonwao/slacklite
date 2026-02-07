@@ -262,6 +262,186 @@ export async function searchMessages(
   return { results: data ?? [] };
 }
 
+export async function fetchOlderMessages(
+  channelId: string,
+  beforeCursor: string,
+  limit: number = 50
+) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect('/auth/login');
+
+  const { data: messages, error } = await supabase
+    .from('messages')
+    .select('*, user:users(*)')
+    .eq('channel_id', channelId)
+    .is('thread_id', null)
+    .lt('created_at', beforeCursor)
+    .order('created_at', { ascending: false })
+    .limit(limit);
+
+  if (error) {
+    return { error: error.message, messages: [], reactions: [], attachments: [] };
+  }
+
+  const reversed = (messages ?? []).reverse();
+  const messageIds = reversed.map((m: { id: string }) => m.id);
+
+  const { data: reactions } = messageIds.length > 0
+    ? await supabase
+        .from('message_reactions')
+        .select('*')
+        .in('message_id', messageIds)
+    : { data: [] };
+
+  const { data: attachments } = messageIds.length > 0
+    ? await supabase
+        .from('attachments')
+        .select('*')
+        .in('message_id', messageIds)
+    : { data: [] };
+
+  const { data: replyCounts } = messageIds.length > 0
+    ? await supabase
+        .from('messages')
+        .select('thread_id, id')
+        .in('thread_id', messageIds)
+    : { data: [] };
+
+  const threadInfo: Record<string, { count: number; lastReplyAt: string }> = {};
+  for (const reply of replyCounts ?? []) {
+    if (!reply.thread_id) continue;
+    if (!threadInfo[reply.thread_id]) {
+      threadInfo[reply.thread_id] = { count: 0, lastReplyAt: '' };
+    }
+    threadInfo[reply.thread_id].count++;
+  }
+
+  return {
+    messages: reversed,
+    reactions: reactions ?? [],
+    attachments: attachments ?? [],
+    threadInfo,
+    hasMore: reversed.length === limit,
+  };
+}
+
+export async function pinMessage(messageId: string, channelId: string) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect('/auth/login');
+
+  const { error } = await supabase
+    .from('pinned_messages')
+    .insert({
+      message_id: messageId,
+      channel_id: channelId,
+      pinned_by: user.id,
+    });
+
+  if (error) {
+    if (error.code === '23505') {
+      return { error: 'Message is already pinned' };
+    }
+    return { error: error.message };
+  }
+
+  return { success: true };
+}
+
+export async function unpinMessage(messageId: string) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect('/auth/login');
+
+  const { error } = await supabase
+    .from('pinned_messages')
+    .delete()
+    .eq('message_id', messageId);
+
+  if (error) {
+    return { error: error.message };
+  }
+
+  return { success: true };
+}
+
+export async function addBookmark(messageId: string) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect('/auth/login');
+
+  const { error } = await supabase
+    .from('bookmarks')
+    .insert({
+      message_id: messageId,
+      user_id: user.id,
+    });
+
+  if (error) {
+    if (error.code === '23505') {
+      return { error: 'Message is already bookmarked' };
+    }
+    return { error: error.message };
+  }
+
+  return { success: true };
+}
+
+export async function removeBookmark(messageId: string) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect('/auth/login');
+
+  const { error } = await supabase
+    .from('bookmarks')
+    .delete()
+    .eq('message_id', messageId)
+    .eq('user_id', user.id);
+
+  if (error) {
+    return { error: error.message };
+  }
+
+  return { success: true };
+}
+
+export async function fetchPinnedMessages(channelId: string) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect('/auth/login');
+
+  const { data: pins, error } = await supabase
+    .from('pinned_messages')
+    .select('*, message:messages(*, user:users(*))')
+    .eq('channel_id', channelId)
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    return { error: error.message, pins: [] };
+  }
+
+  return { pins: pins ?? [] };
+}
+
+export async function fetchBookmarks(workspaceId: string) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect('/auth/login');
+
+  const { data: bookmarks, error } = await supabase
+    .from('bookmarks')
+    .select('*, message:messages(*, user:users(*), channel:channels(name))')
+    .eq('message.workspace_id', workspaceId)
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    return { error: error.message, bookmarks: [] };
+  }
+
+  return { bookmarks: (bookmarks ?? []).filter((b: { message: unknown }) => b.message !== null) };
+}
+
 export async function toggleReaction(messageId: string, emoji: string) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();

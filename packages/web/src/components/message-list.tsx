@@ -6,8 +6,8 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { MarkdownRenderer } from '@/components/markdown-renderer';
 import { EmojiPicker } from '@/components/emoji-picker';
-import { Pencil, Trash2, X, Check, Smile, MessageSquare } from 'lucide-react';
-import { editMessage, deleteMessage, toggleReaction } from '@/app/workspace/[slug]/actions';
+import { Pencil, Trash2, X, Check, Smile, MessageSquare, Pin, Bookmark, Loader2 } from 'lucide-react';
+import { editMessage, deleteMessage, toggleReaction, fetchOlderMessages, pinMessage, unpinMessage, addBookmark, removeBookmark } from '@/app/workspace/[slug]/actions';
 import { MessageAttachments, type Attachment } from '@/components/message-attachments';
 
 interface User {
@@ -51,6 +51,9 @@ interface MessageListProps {
   initialReactions: Reaction[];
   initialAttachments: Attachment[];
   initialThreadInfo: ThreadInfo;
+  initialHasMore?: boolean;
+  initialPinnedMessageIds?: string[];
+  initialBookmarkedMessageIds?: string[];
   currentUserId: string;
   onOpenThread?: (message: MessageWithUser) => void;
 }
@@ -145,16 +148,26 @@ function MessageReactions({
 
 function MessageActions({
   messageId,
+  channelId,
   isOwn,
+  isPinned,
+  isBookmarked,
   onEdit,
   onReact,
   onThread,
+  onTogglePin,
+  onToggleBookmark,
 }: {
   messageId: string;
+  channelId: string;
   isOwn: boolean;
+  isPinned: boolean;
+  isBookmarked: boolean;
   onEdit: () => void;
   onReact: (emoji: string) => void;
   onThread: () => void;
+  onTogglePin: () => void;
+  onToggleBookmark: () => void;
 }) {
   const handleDelete = async () => {
     await deleteMessage(messageId);
@@ -179,6 +192,26 @@ function MessageActions({
         title="Reply in thread"
       >
         <MessageSquare className="size-3.5" />
+      </Button>
+      <Button
+        type="button"
+        size="icon-xs"
+        variant="ghost"
+        onClick={onTogglePin}
+        className={isPinned ? 'text-amber-500 hover:text-amber-600' : 'text-muted-foreground hover:text-foreground'}
+        title={isPinned ? 'Unpin message' : 'Pin message'}
+      >
+        <Pin className="size-3.5" />
+      </Button>
+      <Button
+        type="button"
+        size="icon-xs"
+        variant="ghost"
+        onClick={onToggleBookmark}
+        className={isBookmarked ? 'text-blue-500 hover:text-blue-600' : 'text-muted-foreground hover:text-foreground'}
+        title={isBookmarked ? 'Remove bookmark' : 'Bookmark message'}
+      >
+        <Bookmark className="size-3.5" />
       </Button>
       {isOwn && (
         <>
@@ -291,19 +324,92 @@ function InlineEditor({
   );
 }
 
-export function MessageList({ channelId, initialMessages, initialReactions, initialAttachments, initialThreadInfo, currentUserId, onOpenThread }: MessageListProps) {
+export function MessageList({
+  channelId,
+  initialMessages,
+  initialReactions,
+  initialAttachments,
+  initialThreadInfo,
+  initialHasMore = false,
+  initialPinnedMessageIds = [],
+  initialBookmarkedMessageIds = [],
+  currentUserId,
+  onOpenThread,
+}: MessageListProps) {
   const [messages, setMessages] = useState<MessageWithUser[]>(initialMessages);
   const [reactions, setReactions] = useState<Reaction[]>(initialReactions);
   const [attachments, setAttachments] = useState<Attachment[]>(initialAttachments);
   const [threadInfo, setThreadInfo] = useState<ThreadInfo>(initialThreadInfo);
+  const [pinnedIds, setPinnedIds] = useState<Set<string>>(new Set(initialPinnedMessageIds));
+  const [bookmarkedIds, setBookmarkedIds] = useState<Set<string>>(new Set(initialBookmarkedMessageIds));
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [hasMore, setHasMore] = useState(initialHasMore);
+  const [loadingMore, setLoadingMore] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const topSentinelRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const isNearBottomRef = useRef(true);
 
   const handleReact = useCallback(async (messageId: string, emoji: string) => {
     await toggleReaction(messageId, emoji);
   }, []);
+
+  const handleTogglePin = useCallback(async (messageId: string) => {
+    const isPinned = pinnedIds.has(messageId);
+    if (isPinned) {
+      setPinnedIds(prev => { const next = new Set(prev); next.delete(messageId); return next; });
+      await unpinMessage(messageId);
+    } else {
+      setPinnedIds(prev => new Set(prev).add(messageId));
+      await pinMessage(messageId, channelId);
+    }
+  }, [pinnedIds, channelId]);
+
+  const handleToggleBookmark = useCallback(async (messageId: string) => {
+    const isBookmarked = bookmarkedIds.has(messageId);
+    if (isBookmarked) {
+      setBookmarkedIds(prev => { const next = new Set(prev); next.delete(messageId); return next; });
+      await removeBookmark(messageId);
+    } else {
+      setBookmarkedIds(prev => new Set(prev).add(messageId));
+      await addBookmark(messageId);
+    }
+  }, [bookmarkedIds]);
+
+  // Load older messages when scrolling to top
+  const loadMore = useCallback(async () => {
+    if (loadingMore || !hasMore || messages.length === 0) return;
+    setLoadingMore(true);
+
+    const container = containerRef.current;
+    const prevScrollHeight = container?.scrollHeight ?? 0;
+
+    const oldestMessage = messages[0];
+    const result = await fetchOlderMessages(channelId, oldestMessage.created_at);
+
+    if ('error' in result && result.error) {
+      setLoadingMore(false);
+      return;
+    }
+
+    if (result.messages.length > 0) {
+      setMessages(prev => [...result.messages as MessageWithUser[], ...prev]);
+      setReactions(prev => [...(result.reactions as Reaction[]), ...prev]);
+      setAttachments(prev => [...(result.attachments as Attachment[]), ...prev]);
+      setThreadInfo(prev => ({ ...result.threadInfo, ...prev }));
+    }
+
+    setHasMore(result.hasMore ?? false);
+    setLoadingMore(false);
+
+    // Restore scroll position after prepending messages
+    requestAnimationFrame(() => {
+      if (container) {
+        const newScrollHeight = container.scrollHeight;
+        container.scrollTop = newScrollHeight - prevScrollHeight;
+      }
+    });
+  }, [channelId, hasMore, loadingMore, messages]);
 
   // Track whether user is near the bottom for auto-scroll
   useEffect(() => {
@@ -316,6 +422,24 @@ export function MessageList({ channelId, initialMessages, initialReactions, init
     container.addEventListener('scroll', handleScroll);
     return () => container.removeEventListener('scroll', handleScroll);
   }, []);
+
+  // Infinite scroll: observe top sentinel
+  useEffect(() => {
+    const sentinel = topSentinelRef.current;
+    if (!sentinel) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && hasMore && !loadingMore) {
+          loadMore();
+        }
+      },
+      { root: containerRef.current, rootMargin: '200px 0px 0px 0px' }
+    );
+
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [hasMore, loadingMore, loadMore]);
 
   // Scroll to bottom on new messages (if near bottom)
   useEffect(() => {
@@ -424,6 +548,48 @@ export function MessageList({ channelId, initialMessages, initialReactions, init
     };
   }, [channelId]);
 
+  // Subscribe to pinned message changes
+  useEffect(() => {
+    const supabase = createClient();
+
+    const channel = supabase
+      .channel(`pins:${channelId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'pinned_messages',
+          filter: `channel_id=eq.${channelId}`,
+        },
+        (payload) => {
+          const pin = payload.new as { message_id: string };
+          setPinnedIds(prev => new Set(prev).add(pin.message_id));
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'DELETE',
+          schema: 'public',
+          table: 'pinned_messages',
+        },
+        (payload) => {
+          const pin = payload.old as { message_id: string };
+          setPinnedIds(prev => {
+            const next = new Set(prev);
+            next.delete(pin.message_id);
+            return next;
+          });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [channelId]);
+
   // Subscribe to reaction changes via Supabase Realtime
   useEffect(() => {
     const supabase = createClient();
@@ -479,6 +645,14 @@ export function MessageList({ channelId, initialMessages, initialReactions, init
 
   return (
     <div ref={containerRef} className="flex-1 overflow-y-auto px-4 py-2">
+      {/* Top sentinel for infinite scroll */}
+      <div ref={topSentinelRef} />
+      {loadingMore && (
+        <div className="flex items-center justify-center py-3">
+          <Loader2 className="size-4 animate-spin text-muted-foreground" />
+          <span className="text-xs text-muted-foreground ml-2">Loading older messages...</span>
+        </div>
+      )}
       {messages.length === 0 ? (
         <div className="flex h-full items-center justify-center text-muted-foreground text-sm">
           No messages yet. Start the conversation!
@@ -493,6 +667,8 @@ export function MessageList({ channelId, initialMessages, initialReactions, init
             const msgReactions = getReactionsForMessage(msg.id);
             const msgAttachments = getAttachmentsForMessage(msg.id);
             const msgThreadInfo = threadInfo[msg.id];
+            const isPinned = pinnedIds.has(msg.id);
+            const isBookmarked = bookmarkedIds.has(msg.id);
 
             // Show date separator if day changed
             const showDateSep =
@@ -503,7 +679,7 @@ export function MessageList({ channelId, initialMessages, initialReactions, init
               <div key={msg.id}>
                 {showDateSep && <DateSeparator date={msg.created_at} />}
                 {grouped ? (
-                  <div className="group relative flex items-start gap-3 rounded px-2 py-0.5 hover:bg-muted/50">
+                  <div className={`group relative flex items-start gap-3 rounded px-2 py-0.5 hover:bg-muted/50 ${isPinned ? 'border-l-2 border-l-amber-400 bg-amber-50/30 dark:bg-amber-950/10' : ''}`}>
                     <div className="w-8 shrink-0 text-center">
                       <span className="hidden text-[10px] text-muted-foreground group-hover:inline">
                         {formatTime(msg.created_at)}
@@ -531,15 +707,20 @@ export function MessageList({ channelId, initialMessages, initialReactions, init
                     {!isEditing && (
                       <MessageActions
                         messageId={msg.id}
+                        channelId={msg.channel_id}
                         isOwn={isOwn}
+                        isPinned={isPinned}
+                        isBookmarked={isBookmarked}
                         onEdit={() => setEditingId(msg.id)}
                         onReact={(emoji) => handleReact(msg.id, emoji)}
                         onThread={() => onOpenThread?.(msg)}
+                        onTogglePin={() => handleTogglePin(msg.id)}
+                        onToggleBookmark={() => handleToggleBookmark(msg.id)}
                       />
                     )}
                   </div>
                 ) : (
-                  <div className="group relative flex items-start gap-3 rounded px-2 pt-2 pb-0.5 hover:bg-muted/50">
+                  <div className={`group relative flex items-start gap-3 rounded px-2 pt-2 pb-0.5 hover:bg-muted/50 ${isPinned ? 'border-l-2 border-l-amber-400 bg-amber-50/30 dark:bg-amber-950/10' : ''}`}>
                     <Avatar className="size-8 shrink-0 mt-0.5">
                       <AvatarFallback className="text-xs bg-primary/10 text-primary">
                         {getInitials(msg.user?.display_name || msg.user?.email || '?')}
@@ -555,6 +736,12 @@ export function MessageList({ channelId, initialMessages, initialReactions, init
                         </span>
                         {msg.is_edited && !isEditing && (
                           <span className="text-[10px] text-muted-foreground">(edited)</span>
+                        )}
+                        {isPinned && (
+                          <span className="inline-flex items-center gap-0.5 text-[10px] text-amber-600 dark:text-amber-400">
+                            <Pin className="size-2.5" />
+                            Pinned
+                          </span>
                         )}
                       </div>
                       {isEditing ? (
@@ -575,10 +762,15 @@ export function MessageList({ channelId, initialMessages, initialReactions, init
                     {!isEditing && (
                       <MessageActions
                         messageId={msg.id}
+                        channelId={msg.channel_id}
                         isOwn={isOwn}
+                        isPinned={isPinned}
+                        isBookmarked={isBookmarked}
                         onEdit={() => setEditingId(msg.id)}
                         onReact={(emoji) => handleReact(msg.id, emoji)}
                         onThread={() => onOpenThread?.(msg)}
+                        onTogglePin={() => handleTogglePin(msg.id)}
+                        onToggleBookmark={() => handleToggleBookmark(msg.id)}
                       />
                     )}
                   </div>

@@ -52,6 +52,9 @@ interface ChannelViewProps {
   initialReactions: Reaction[];
   initialAttachments: Attachment[];
   initialThreadInfo: Record<string, { count: number; lastReplyAt: string }>;
+  initialHasMore?: boolean;
+  initialPinnedMessageIds?: string[];
+  initialBookmarkedMessageIds?: string[];
   currentUserId: string;
   currentUserDisplayName: string;
   workspaceUsers?: MentionUser[];
@@ -65,6 +68,9 @@ export function ChannelView({
   initialReactions,
   initialAttachments,
   initialThreadInfo,
+  initialHasMore = false,
+  initialPinnedMessageIds = [],
+  initialBookmarkedMessageIds = [],
   currentUserId,
   currentUserDisplayName,
   workspaceUsers = [],
@@ -85,6 +91,9 @@ export function ChannelView({
           initialReactions={initialReactions}
           initialAttachments={initialAttachments}
           initialThreadInfo={initialThreadInfo}
+          initialHasMore={initialHasMore}
+          initialPinnedMessageIds={initialPinnedMessageIds}
+          initialBookmarkedMessageIds={initialBookmarkedMessageIds}
           currentUserId={currentUserId}
           onOpenThread={setActiveThread}
         />
