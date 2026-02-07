@@ -18,9 +18,18 @@ interface MessageWithUser {
   user_id: string;
   content: string;
   thread_id: string | null;
+  is_edited?: boolean;
   created_at: string;
   updated_at: string;
   user: User;
+}
+
+interface Reaction {
+  id: string;
+  message_id: string;
+  user_id: string;
+  emoji: string;
+  created_at: string;
 }
 
 interface ChannelViewProps {
@@ -28,6 +37,7 @@ interface ChannelViewProps {
   workspaceId: string;
   channelName: string;
   initialMessages: MessageWithUser[];
+  initialReactions: Reaction[];
   currentUserId: string;
   currentUserDisplayName: string;
 }
@@ -37,6 +47,7 @@ export function ChannelView({
   workspaceId,
   channelName,
   initialMessages,
+  initialReactions,
   currentUserId,
   currentUserDisplayName,
 }: ChannelViewProps) {
@@ -48,7 +59,12 @@ export function ChannelView({
 
   return (
     <>
-      <MessageList channelId={channelId} initialMessages={initialMessages} />
+      <MessageList
+        channelId={channelId}
+        initialMessages={initialMessages}
+        initialReactions={initialReactions}
+        currentUserId={currentUserId}
+      />
       <TypingIndicator typingUsers={typingUsers} />
       <MessageComposer
         channelId={channelId}

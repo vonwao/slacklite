@@ -3,6 +3,7 @@
 import { useState, useRef, useCallback } from 'react';
 import { SendHorizonal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { EmojiPicker } from '@/components/emoji-picker';
 import { sendMessage } from '@/app/workspace/[slug]/actions';
 
 interface MessageComposerProps {
@@ -56,9 +57,16 @@ export function MessageComposer({ channelId, workspaceId, channelName, onTyping,
     textarea.style.height = Math.min(textarea.scrollHeight, 200) + 'px';
   };
 
+  const handleEmojiSelect = (emoji: string) => {
+    setContent((prev) => prev + emoji);
+    textareaRef.current?.focus();
+    onTyping?.();
+  };
+
   return (
     <div className="px-4 pb-4">
       <div className="flex items-end gap-2 rounded-lg border border-border bg-muted p-2">
+        <EmojiPicker onSelect={handleEmojiSelect} />
         <textarea
           ref={textareaRef}
           value={content}

@@ -84,3 +84,82 @@ export async function sendMessage(channelId: string, workspaceId: string, conten
 
   return { success: true };
 }
+
+export async function editMessage(messageId: string, content: string) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect('/auth/login');
+
+  const trimmed = content.trim();
+  if (!trimmed) {
+    return { error: 'Message cannot be empty' };
+  }
+
+  const { error } = await supabase
+    .from('messages')
+    .update({ content: trimmed, is_edited: true, updated_at: new Date().toISOString() })
+    .eq('id', messageId)
+    .eq('user_id', user.id);
+
+  if (error) {
+    return { error: error.message };
+  }
+
+  return { success: true };
+}
+
+export async function deleteMessage(messageId: string) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect('/auth/login');
+
+  const { error } = await supabase
+    .from('messages')
+    .delete()
+    .eq('id', messageId)
+    .eq('user_id', user.id);
+
+  if (error) {
+    return { error: error.message };
+  }
+
+  return { success: true };
+}
+
+export async function toggleReaction(messageId: string, emoji: string) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect('/auth/login');
+
+  // Check if the reaction already exists
+  const { data: existing } = await supabase
+    .from('message_reactions')
+    .select('id')
+    .eq('message_id', messageId)
+    .eq('user_id', user.id)
+    .eq('emoji', emoji)
+    .single();
+
+  if (existing) {
+    // Remove existing reaction
+    const { error } = await supabase
+      .from('message_reactions')
+      .delete()
+      .eq('id', existing.id);
+
+    if (error) return { error: error.message };
+    return { success: true, action: 'removed' as const };
+  } else {
+    // Add new reaction
+    const { error } = await supabase
+      .from('message_reactions')
+      .insert({
+        message_id: messageId,
+        user_id: user.id,
+        emoji,
+      });
+
+    if (error) return { error: error.message };
+    return { success: true, action: 'added' as const };
+  }
+}

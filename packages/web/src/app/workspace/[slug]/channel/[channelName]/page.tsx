@@ -64,6 +64,15 @@ export default async function ChannelPage({
     .order('created_at', { ascending: true })
     .limit(100);
 
+  // Fetch reactions for these messages
+  const messageIds = (messages ?? []).map((m: { id: string }) => m.id);
+  const { data: reactions } = messageIds.length > 0
+    ? await supabase
+        .from('message_reactions')
+        .select('*')
+        .in('message_id', messageIds)
+    : { data: [] };
+
   return (
     <div className="flex flex-1 flex-col bg-background">
       {/* Channel header */}
@@ -93,6 +102,7 @@ export default async function ChannelPage({
         workspaceId={workspace.id}
         channelName={channel.name}
         initialMessages={messages ?? []}
+        initialReactions={reactions ?? []}
         currentUserId={user.id}
         currentUserDisplayName={userProfile?.display_name || userProfile?.email || 'Unknown'}
       />
