@@ -59,8 +59,8 @@ export default async function WorkspaceSettingsPage({
   const canManage = membership.role === 'owner' || membership.role === 'admin';
 
   return (
-    <div className="flex min-h-screen items-start justify-center bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 py-8">
-      <div className="w-full max-w-2xl mx-4 space-y-4">
+    <div className="flex-1 overflow-y-auto bg-slate-800 py-8">
+      <div className="w-full max-w-2xl mx-auto px-4 space-y-4">
         <div className="flex items-center gap-3">
           <Link href={`/workspace/${slug}`} className="text-slate-400 hover:text-white transition-colors">
             <ArrowLeft className="size-5" />
