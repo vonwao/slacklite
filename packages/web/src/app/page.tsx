@@ -1,8 +1,12 @@
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { createClient } from '@/lib/supabase/server';
+import { signout } from './auth/actions';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
-export default function Home() {
+export default async function Home() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
       <Card className="w-full max-w-md mx-4">
@@ -15,18 +19,16 @@ export default function Home() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Input 
-              type="email" 
-              placeholder="Enter your email" 
-              className="w-full"
-            />
-          </div>
-          <Button className="w-full" size="lg">
-            Get Started
-          </Button>
           <p className="text-center text-sm text-muted-foreground">
-            Self-hosted • Open Source • Privacy-first
+            Signed in as <span className="font-medium text-foreground">{user?.email}</span>
+          </p>
+          <form>
+            <Button formAction={signout} variant="outline" className="w-full" size="lg">
+              Sign Out
+            </Button>
+          </form>
+          <p className="text-center text-sm text-muted-foreground">
+            Self-hosted &bull; Open Source &bull; Privacy-first
           </p>
         </CardContent>
       </Card>
