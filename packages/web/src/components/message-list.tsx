@@ -6,7 +6,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { MarkdownRenderer } from '@/components/markdown-renderer';
 import { EmojiPicker } from '@/components/emoji-picker';
-import { Pencil, Trash2, X, Check, Smile } from 'lucide-react';
+import { Pencil, Trash2, X, Check, Smile, MessageSquare } from 'lucide-react';
 import { editMessage, deleteMessage, toggleReaction } from '@/app/workspace/[slug]/actions';
 
 interface User {
@@ -40,11 +40,17 @@ function getInitials(name: string): string {
   return name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
 }
 
+interface ThreadInfo {
+  [messageId: string]: { count: number; lastReplyAt: string };
+}
+
 interface MessageListProps {
   channelId: string;
   initialMessages: MessageWithUser[];
   initialReactions: Reaction[];
+  initialThreadInfo: ThreadInfo;
   currentUserId: string;
+  onOpenThread?: (message: MessageWithUser) => void;
 }
 
 function shouldGroup(prev: MessageWithUser, curr: MessageWithUser): boolean {
@@ -140,11 +146,13 @@ function MessageActions({
   isOwn,
   onEdit,
   onReact,
+  onThread,
 }: {
   messageId: string;
   isOwn: boolean;
   onEdit: () => void;
   onReact: (emoji: string) => void;
+  onThread: () => void;
 }) {
   const handleDelete = async () => {
     await deleteMessage(messageId);
@@ -160,6 +168,16 @@ function MessageActions({
           </Button>
         }
       />
+      <Button
+        type="button"
+        size="icon-xs"
+        variant="ghost"
+        onClick={onThread}
+        className="text-muted-foreground hover:text-foreground"
+        title="Reply in thread"
+      >
+        <MessageSquare className="size-3.5" />
+      </Button>
       {isOwn && (
         <>
           <Button
@@ -183,6 +201,18 @@ function MessageActions({
         </>
       )}
     </div>
+  );
+}
+
+function ThreadRepliesIndicator({ count, onClick }: { count: number; onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      className="inline-flex items-center gap-1 text-xs text-primary hover:underline mt-1"
+    >
+      <MessageSquare className="size-3" />
+      <span>{count} {count === 1 ? 'reply' : 'replies'}</span>
+    </button>
   );
 }
 
@@ -259,9 +289,10 @@ function InlineEditor({
   );
 }
 
-export function MessageList({ channelId, initialMessages, initialReactions, currentUserId }: MessageListProps) {
+export function MessageList({ channelId, initialMessages, initialReactions, initialThreadInfo, currentUserId, onOpenThread }: MessageListProps) {
   const [messages, setMessages] = useState<MessageWithUser[]>(initialMessages);
   const [reactions, setReactions] = useState<Reaction[]>(initialReactions);
+  const [threadInfo, setThreadInfo] = useState<ThreadInfo>(initialThreadInfo);
   const [editingId, setEditingId] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -311,6 +342,22 @@ export function MessageList({ channelId, initialMessages, initialReactions, curr
         },
         async (payload) => {
           const newMsg = payload.new as MessageWithUser;
+
+          // If this is a thread reply, update the reply count instead of adding to main list
+          if (newMsg.thread_id) {
+            setThreadInfo((prev) => {
+              const existing = prev[newMsg.thread_id!];
+              return {
+                ...prev,
+                [newMsg.thread_id!]: {
+                  count: (existing?.count ?? 0) + 1,
+                  lastReplyAt: newMsg.created_at,
+                },
+              };
+            });
+            return;
+          }
+
           const { data: user } = await supabase
             .from('users')
             .select('*')
@@ -426,6 +473,7 @@ export function MessageList({ channelId, initialMessages, initialReactions, curr
             const isOwn = msg.user_id === currentUserId;
             const isEditing = editingId === msg.id;
             const msgReactions = getReactionsForMessage(msg.id);
+            const msgThreadInfo = threadInfo[msg.id];
 
             // Show date separator if day changed
             const showDateSep =
@@ -456,6 +504,9 @@ export function MessageList({ channelId, initialMessages, initialReactions, curr
                         <span className="text-[10px] text-muted-foreground">(edited)</span>
                       )}
                       <MessageReactions messageId={msg.id} reactions={msgReactions} currentUserId={currentUserId} />
+                      {msgThreadInfo && msgThreadInfo.count > 0 && (
+                        <ThreadRepliesIndicator count={msgThreadInfo.count} onClick={() => onOpenThread?.(msg)} />
+                      )}
                     </div>
                     {!isEditing && (
                       <MessageActions
@@ -463,6 +514,7 @@ export function MessageList({ channelId, initialMessages, initialReactions, curr
                         isOwn={isOwn}
                         onEdit={() => setEditingId(msg.id)}
                         onReact={(emoji) => handleReact(msg.id, emoji)}
+                        onThread={() => onOpenThread?.(msg)}
                       />
                     )}
                   </div>
@@ -495,6 +547,9 @@ export function MessageList({ channelId, initialMessages, initialReactions, curr
                         <MarkdownRenderer content={msg.content} />
                       )}
                       <MessageReactions messageId={msg.id} reactions={msgReactions} currentUserId={currentUserId} />
+                      {msgThreadInfo && msgThreadInfo.count > 0 && (
+                        <ThreadRepliesIndicator count={msgThreadInfo.count} onClick={() => onOpenThread?.(msg)} />
+                      )}
                     </div>
                     {!isEditing && (
                       <MessageActions
@@ -502,6 +557,7 @@ export function MessageList({ channelId, initialMessages, initialReactions, curr
                         isOwn={isOwn}
                         onEdit={() => setEditingId(msg.id)}
                         onReact={(emoji) => handleReact(msg.id, emoji)}
+                        onThread={() => onOpenThread?.(msg)}
                       />
                     )}
                   </div>

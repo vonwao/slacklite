@@ -73,6 +73,24 @@ export default async function ChannelPage({
         .in('message_id', messageIds)
     : { data: [] };
 
+  // Fetch reply counts for top-level messages
+  const { data: replyCounts } = messageIds.length > 0
+    ? await supabase
+        .from('messages')
+        .select('thread_id, id')
+        .in('thread_id', messageIds)
+    : { data: [] };
+
+  // Build a map of thread_id -> { count, lastReplyAt }
+  const threadInfo: Record<string, { count: number; lastReplyAt: string }> = {};
+  for (const reply of replyCounts ?? []) {
+    if (!reply.thread_id) continue;
+    if (!threadInfo[reply.thread_id]) {
+      threadInfo[reply.thread_id] = { count: 0, lastReplyAt: '' };
+    }
+    threadInfo[reply.thread_id].count++;
+  }
+
   return (
     <div className="flex flex-1 flex-col bg-background">
       {/* Channel header */}
@@ -103,6 +121,7 @@ export default async function ChannelPage({
         channelName={channel.name}
         initialMessages={messages ?? []}
         initialReactions={reactions ?? []}
+        initialThreadInfo={threadInfo}
         currentUserId={user.id}
         currentUserDisplayName={userProfile?.display_name || userProfile?.email || 'Unknown'}
       />

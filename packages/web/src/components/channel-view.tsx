@@ -1,8 +1,10 @@
 'use client';
 
+import { useState } from 'react';
 import { MessageList } from '@/components/message-list';
 import { MessageComposer } from '@/components/message-composer';
 import { TypingIndicator } from '@/components/typing-indicator';
+import { ThreadPanel } from '@/components/thread-panel';
 import { useTypingIndicator } from '@/hooks/use-typing-indicator';
 
 interface User {
@@ -38,6 +40,7 @@ interface ChannelViewProps {
   channelName: string;
   initialMessages: MessageWithUser[];
   initialReactions: Reaction[];
+  initialThreadInfo: Record<string, { count: number; lastReplyAt: string }>;
   currentUserId: string;
   currentUserDisplayName: string;
 }
@@ -48,9 +51,11 @@ export function ChannelView({
   channelName,
   initialMessages,
   initialReactions,
+  initialThreadInfo,
   currentUserId,
   currentUserDisplayName,
 }: ChannelViewProps) {
+  const [activeThread, setActiveThread] = useState<MessageWithUser | null>(null);
   const { typingUsers, startTyping, stopTyping } = useTypingIndicator(
     channelId,
     currentUserId,
@@ -58,21 +63,34 @@ export function ChannelView({
   );
 
   return (
-    <>
-      <MessageList
-        channelId={channelId}
-        initialMessages={initialMessages}
-        initialReactions={initialReactions}
-        currentUserId={currentUserId}
-      />
-      <TypingIndicator typingUsers={typingUsers} />
-      <MessageComposer
-        channelId={channelId}
-        workspaceId={workspaceId}
-        channelName={channelName}
-        onTyping={startTyping}
-        onStopTyping={stopTyping}
-      />
-    </>
+    <div className="flex flex-1 overflow-hidden">
+      <div className="flex flex-1 flex-col min-w-0">
+        <MessageList
+          channelId={channelId}
+          initialMessages={initialMessages}
+          initialReactions={initialReactions}
+          initialThreadInfo={initialThreadInfo}
+          currentUserId={currentUserId}
+          onOpenThread={setActiveThread}
+        />
+        <TypingIndicator typingUsers={typingUsers} />
+        <MessageComposer
+          channelId={channelId}
+          workspaceId={workspaceId}
+          channelName={channelName}
+          onTyping={startTyping}
+          onStopTyping={stopTyping}
+        />
+      </div>
+      {activeThread && (
+        <ThreadPanel
+          parentMessage={activeThread}
+          channelId={channelId}
+          workspaceId={workspaceId}
+          currentUserId={currentUserId}
+          onClose={() => setActiveThread(null)}
+        />
+      )}
+    </div>
   );
 }

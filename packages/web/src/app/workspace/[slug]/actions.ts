@@ -126,6 +126,33 @@ export async function deleteMessage(messageId: string) {
   return { success: true };
 }
 
+export async function sendReply(channelId: string, workspaceId: string, threadId: string, content: string) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect('/auth/login');
+
+  const trimmed = content.trim();
+  if (!trimmed) {
+    return { error: 'Message cannot be empty' };
+  }
+
+  const { error } = await supabase
+    .from('messages')
+    .insert({
+      channel_id: channelId,
+      workspace_id: workspaceId,
+      user_id: user.id,
+      thread_id: threadId,
+      content: trimmed,
+    });
+
+  if (error) {
+    return { error: error.message };
+  }
+
+  return { success: true };
+}
+
 export async function toggleReaction(messageId: string, emoji: string) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
