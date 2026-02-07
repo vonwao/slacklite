@@ -104,6 +104,14 @@ export default async function DMPage({
         .in('thread_id', messageIds)
     : { data: [] };
 
+  // Fetch attachments for these messages
+  const { data: attachments } = messageIds.length > 0
+    ? await supabase
+        .from('attachments')
+        .select('*')
+        .in('message_id', messageIds)
+    : { data: [] };
+
   const threadInfo: Record<string, { count: number; lastReplyAt: string }> = {};
   for (const reply of replyCounts ?? []) {
     if (!reply.thread_id) continue;
@@ -155,6 +163,7 @@ export default async function DMPage({
         displayName={dmDisplayName}
         initialMessages={messages ?? []}
         initialReactions={reactions ?? []}
+        initialAttachments={attachments ?? []}
         initialThreadInfo={threadInfo}
         currentUserId={user.id}
         currentUserDisplayName={userProfile?.display_name || userProfile?.email || 'Unknown'}

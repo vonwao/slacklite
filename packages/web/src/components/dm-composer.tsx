@@ -1,46 +1,95 @@
 'use client';
 
 import { useState, useRef, useCallback } from 'react';
-import { SendHorizonal } from 'lucide-react';
+import { SendHorizonal, Paperclip, X, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { EmojiPicker } from '@/components/emoji-picker';
 import { MentionsAutocomplete, type MentionUser } from '@/components/mentions-autocomplete';
-import { sendDMMessage } from '@/app/workspace/[slug]/dm/actions';
+import { sendDMMessage, sendDMMessageWithAttachments } from '@/app/workspace/[slug]/dm/actions';
+import { useFileUpload, type PendingFile } from '@/hooks/use-file-upload';
 
 interface DMComposerProps {
   dmChannelId: string;
   workspaceId: string;
   displayName: string;
+  currentUserId: string;
   workspaceUsers?: MentionUser[];
   onTyping?: () => void;
   onStopTyping?: () => void;
 }
 
-export function DMComposer({ dmChannelId, workspaceId, displayName, workspaceUsers = [], onTyping, onStopTyping }: DMComposerProps) {
+function PendingFilePreview({ file, onRemove }: { file: PendingFile; onRemove: () => void }) {
+  const isImage = file.file.type.startsWith('image/');
+
+  return (
+    <div className="relative group rounded-md border border-border bg-background overflow-hidden">
+      {isImage && file.preview ? (
+        <img src={file.preview} alt={file.file.name} className="h-16 w-16 object-cover" />
+      ) : (
+        <div className="flex items-center gap-2 px-3 py-2">
+          <Paperclip className="size-3.5 text-muted-foreground shrink-0" />
+          <span className="text-xs truncate max-w-[120px]">{file.file.name}</span>
+        </div>
+      )}
+      {file.uploading && (
+        <div className="absolute inset-0 flex items-center justify-center bg-background/70">
+          <Loader2 className="size-4 animate-spin text-primary" />
+        </div>
+      )}
+      <button
+        onClick={onRemove}
+        className="absolute -top-1 -right-1 hidden group-hover:flex items-center justify-center size-4 rounded-full bg-destructive text-destructive-foreground"
+      >
+        <X className="size-3" />
+      </button>
+    </div>
+  );
+}
+
+export function DMComposer({ dmChannelId, workspaceId, displayName, currentUserId, workspaceUsers = [], onTyping, onStopTyping }: DMComposerProps) {
   const [content, setContent] = useState('');
   const [sending, setSending] = useState(false);
   const [mentionQuery, setMentionQuery] = useState('');
   const [showMentions, setShowMentions] = useState(false);
   const [mentionStart, setMentionStart] = useState(-1);
+  const [isDragOver, setIsDragOver] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { pendingFiles, addFiles, removeFile, uploadAll, clearFiles, hasPendingFiles } = useFileUpload();
 
   const handleSubmit = useCallback(async () => {
     const trimmed = content.trim();
-    if (!trimmed || sending) return;
+    if (!trimmed && !hasPendingFiles) return;
+    if (sending) return;
 
     setSending(true);
-    const result = await sendDMMessage(dmChannelId, workspaceId, trimmed);
-    setSending(false);
 
-    if (result.success) {
-      setContent('');
-      onStopTyping?.();
-      setShowMentions(false);
-      if (textareaRef.current) {
-        textareaRef.current.style.height = 'auto';
+    if (hasPendingFiles) {
+      const uploaded = await uploadAll(currentUserId);
+      const result = await sendDMMessageWithAttachments(dmChannelId, workspaceId, trimmed, uploaded);
+      setSending(false);
+      if (result.success) {
+        setContent('');
+        clearFiles();
+        onStopTyping?.();
+        setShowMentions(false);
+        if (textareaRef.current) {
+          textareaRef.current.style.height = 'auto';
+        }
+      }
+    } else {
+      const result = await sendDMMessage(dmChannelId, workspaceId, trimmed);
+      setSending(false);
+      if (result.success) {
+        setContent('');
+        onStopTyping?.();
+        setShowMentions(false);
+        if (textareaRef.current) {
+          textareaRef.current.style.height = 'auto';
+        }
       }
     }
-  }, [content, sending, dmChannelId, workspaceId, onStopTyping]);
+  }, [content, sending, dmChannelId, workspaceId, currentUserId, onStopTyping, hasPendingFiles, uploadAll, clearFiles]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (showMentions && (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'Tab' || e.key === 'Escape')) {
@@ -125,9 +174,55 @@ export function DMComposer({ dmChannelId, workspaceId, displayName, workspaceUse
     onTyping?.();
   };
 
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragOver(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragOver(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragOver(false);
+    if (e.dataTransfer.files.length > 0) {
+      addFiles(e.dataTransfer.files);
+    }
+  };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      addFiles(e.target.files);
+      e.target.value = '';
+    }
+  };
+
+  const handlePaste = (e: React.ClipboardEvent) => {
+    const items = e.clipboardData.items;
+    const files: File[] = [];
+    for (const item of Array.from(items)) {
+      if (item.kind === 'file') {
+        const file = item.getAsFile();
+        if (file) files.push(file);
+      }
+    }
+    if (files.length > 0) {
+      addFiles(files);
+    }
+  };
+
   return (
     <div className="px-4 pb-4">
-      <div className="relative flex items-end gap-2 rounded-lg border border-border bg-muted p-2">
+      <div
+        className={`relative flex flex-col rounded-lg border bg-muted p-2 transition-colors ${
+          isDragOver ? 'border-primary bg-primary/5' : 'border-border'
+        }`}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+      >
         <MentionsAutocomplete
           users={workspaceUsers}
           query={mentionQuery}
@@ -135,25 +230,67 @@ export function DMComposer({ dmChannelId, workspaceId, displayName, workspaceUse
           onSelect={handleMentionSelect}
           position={{ top: 8, left: 8 }}
         />
-        <EmojiPicker onSelect={handleEmojiSelect} />
-        <textarea
-          ref={textareaRef}
-          value={content}
-          onChange={handleInput}
-          onKeyDown={handleKeyDown}
-          placeholder={`Message ${displayName}`}
-          rows={1}
-          className="flex-1 resize-none bg-transparent px-2 py-1.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
-        />
-        <Button
-          size="icon"
-          variant="ghost"
-          onClick={handleSubmit}
-          disabled={!content.trim() || sending}
-          className="size-8 shrink-0 text-muted-foreground hover:text-foreground"
-        >
-          <SendHorizonal className="size-4" />
-        </Button>
+
+        {/* Pending file previews */}
+        {hasPendingFiles && (
+          <div className="flex flex-wrap gap-2 px-2 pt-1 pb-2">
+            {pendingFiles.map((pf) => (
+              <PendingFilePreview key={pf.id} file={pf} onRemove={() => removeFile(pf.id)} />
+            ))}
+          </div>
+        )}
+
+        {/* Drag overlay */}
+        {isDragOver && (
+          <div className="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-primary/10 border-2 border-dashed border-primary">
+            <span className="text-sm font-medium text-primary">Drop files here</span>
+          </div>
+        )}
+
+        <div className="flex items-end gap-2">
+          <EmojiPicker onSelect={handleEmojiSelect} />
+          <input
+            ref={fileInputRef}
+            type="file"
+            multiple
+            accept="image/*,.pdf,.txt,.zip,.json"
+            onChange={handleFileSelect}
+            className="hidden"
+          />
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            onClick={() => fileInputRef.current?.click()}
+            className="size-8 shrink-0 text-muted-foreground hover:text-foreground"
+            title="Attach file"
+          >
+            <Paperclip className="size-4" />
+          </Button>
+          <textarea
+            ref={textareaRef}
+            value={content}
+            onChange={handleInput}
+            onKeyDown={handleKeyDown}
+            onPaste={handlePaste}
+            placeholder={`Message ${displayName}`}
+            rows={1}
+            className="flex-1 resize-none bg-transparent px-2 py-1.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
+          />
+          <Button
+            size="icon"
+            variant="ghost"
+            onClick={handleSubmit}
+            disabled={(!content.trim() && !hasPendingFiles) || sending}
+            className="size-8 shrink-0 text-muted-foreground hover:text-foreground"
+          >
+            {sending ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <SendHorizonal className="size-4" />
+            )}
+          </Button>
+        </div>
       </div>
     </div>
   );

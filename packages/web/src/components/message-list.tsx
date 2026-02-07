@@ -8,6 +8,7 @@ import { MarkdownRenderer } from '@/components/markdown-renderer';
 import { EmojiPicker } from '@/components/emoji-picker';
 import { Pencil, Trash2, X, Check, Smile, MessageSquare } from 'lucide-react';
 import { editMessage, deleteMessage, toggleReaction } from '@/app/workspace/[slug]/actions';
+import { MessageAttachments, type Attachment } from '@/components/message-attachments';
 
 interface User {
   id: string;
@@ -48,6 +49,7 @@ interface MessageListProps {
   channelId: string;
   initialMessages: MessageWithUser[];
   initialReactions: Reaction[];
+  initialAttachments: Attachment[];
   initialThreadInfo: ThreadInfo;
   currentUserId: string;
   onOpenThread?: (message: MessageWithUser) => void;
@@ -289,9 +291,10 @@ function InlineEditor({
   );
 }
 
-export function MessageList({ channelId, initialMessages, initialReactions, initialThreadInfo, currentUserId, onOpenThread }: MessageListProps) {
+export function MessageList({ channelId, initialMessages, initialReactions, initialAttachments, initialThreadInfo, currentUserId, onOpenThread }: MessageListProps) {
   const [messages, setMessages] = useState<MessageWithUser[]>(initialMessages);
   const [reactions, setReactions] = useState<Reaction[]>(initialReactions);
+  const [attachments, setAttachments] = useState<Attachment[]>(initialAttachments);
   const [threadInfo, setThreadInfo] = useState<ThreadInfo>(initialThreadInfo);
   const [editingId, setEditingId] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -372,6 +375,16 @@ export function MessageList({ channelId, initialMessages, initialReactions, init
             if (prev.some((m) => m.id === newMsg.id)) return prev;
             return [...prev, newMsg];
           });
+
+          // Fetch attachments for the new message
+          const { data: newAttachments } = await supabase
+            .from('attachments')
+            .select('*')
+            .eq('message_id', newMsg.id);
+
+          if (newAttachments && newAttachments.length > 0) {
+            setAttachments((prev) => [...prev, ...(newAttachments as Attachment[])]);
+          }
         }
       )
       .on(
@@ -459,6 +472,11 @@ export function MessageList({ channelId, initialMessages, initialReactions, init
     [reactions]
   );
 
+  const getAttachmentsForMessage = useCallback(
+    (messageId: string) => attachments.filter((a) => a.message_id === messageId),
+    [attachments]
+  );
+
   return (
     <div ref={containerRef} className="flex-1 overflow-y-auto px-4 py-2">
       {messages.length === 0 ? (
@@ -473,6 +491,7 @@ export function MessageList({ channelId, initialMessages, initialReactions, init
             const isOwn = msg.user_id === currentUserId;
             const isEditing = editingId === msg.id;
             const msgReactions = getReactionsForMessage(msg.id);
+            const msgAttachments = getAttachmentsForMessage(msg.id);
             const msgThreadInfo = threadInfo[msg.id];
 
             // Show date separator if day changed
@@ -503,6 +522,7 @@ export function MessageList({ channelId, initialMessages, initialReactions, init
                       {msg.is_edited && !isEditing && (
                         <span className="text-[10px] text-muted-foreground">(edited)</span>
                       )}
+                      <MessageAttachments attachments={msgAttachments} />
                       <MessageReactions messageId={msg.id} reactions={msgReactions} currentUserId={currentUserId} />
                       {msgThreadInfo && msgThreadInfo.count > 0 && (
                         <ThreadRepliesIndicator count={msgThreadInfo.count} onClick={() => onOpenThread?.(msg)} />
@@ -546,6 +566,7 @@ export function MessageList({ channelId, initialMessages, initialReactions, init
                       ) : (
                         <MarkdownRenderer content={msg.content} />
                       )}
+                      <MessageAttachments attachments={msgAttachments} />
                       <MessageReactions messageId={msg.id} reactions={msgReactions} currentUserId={currentUserId} />
                       {msgThreadInfo && msgThreadInfo.count > 0 && (
                         <ThreadRepliesIndicator count={msgThreadInfo.count} onClick={() => onOpenThread?.(msg)} />

@@ -36,12 +36,22 @@ interface Reaction {
   created_at: string;
 }
 
+interface Attachment {
+  id: string;
+  message_id: string;
+  file_name: string;
+  file_type: string;
+  file_size: number;
+  storage_path: string;
+}
+
 interface DMViewProps {
   dmChannelId: string;
   workspaceId: string;
   displayName: string;
   initialMessages: MessageWithUser[];
   initialReactions: Reaction[];
+  initialAttachments: Attachment[];
   initialThreadInfo: Record<string, { count: number; lastReplyAt: string }>;
   currentUserId: string;
   currentUserDisplayName: string;
@@ -54,6 +64,7 @@ export function DMView({
   displayName,
   initialMessages,
   initialReactions,
+  initialAttachments,
   initialThreadInfo,
   currentUserId,
   currentUserDisplayName,
@@ -73,6 +84,7 @@ export function DMView({
           dmChannelId={dmChannelId}
           initialMessages={initialMessages}
           initialReactions={initialReactions}
+          initialAttachments={initialAttachments}
           initialThreadInfo={initialThreadInfo}
           currentUserId={currentUserId}
           onOpenThread={setActiveThread}
@@ -82,6 +94,7 @@ export function DMView({
           dmChannelId={dmChannelId}
           workspaceId={workspaceId}
           displayName={displayName}
+          currentUserId={currentUserId}
           workspaceUsers={workspaceUsers}
           onTyping={startTyping}
           onStopTyping={stopTyping}

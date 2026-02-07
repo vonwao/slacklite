@@ -35,12 +35,22 @@ interface Reaction {
   created_at: string;
 }
 
+interface Attachment {
+  id: string;
+  message_id: string;
+  file_name: string;
+  file_type: string;
+  file_size: number;
+  storage_path: string;
+}
+
 interface ChannelViewProps {
   channelId: string;
   workspaceId: string;
   channelName: string;
   initialMessages: MessageWithUser[];
   initialReactions: Reaction[];
+  initialAttachments: Attachment[];
   initialThreadInfo: Record<string, { count: number; lastReplyAt: string }>;
   currentUserId: string;
   currentUserDisplayName: string;
@@ -53,6 +63,7 @@ export function ChannelView({
   channelName,
   initialMessages,
   initialReactions,
+  initialAttachments,
   initialThreadInfo,
   currentUserId,
   currentUserDisplayName,
@@ -72,6 +83,7 @@ export function ChannelView({
           channelId={channelId}
           initialMessages={initialMessages}
           initialReactions={initialReactions}
+          initialAttachments={initialAttachments}
           initialThreadInfo={initialThreadInfo}
           currentUserId={currentUserId}
           onOpenThread={setActiveThread}
@@ -81,6 +93,7 @@ export function ChannelView({
           channelId={channelId}
           workspaceId={workspaceId}
           channelName={channelName}
+          currentUserId={currentUserId}
           workspaceUsers={workspaceUsers}
           onTyping={startTyping}
           onStopTyping={stopTyping}

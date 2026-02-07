@@ -101,6 +101,57 @@ export async function sendDMMessage(
   return { success: true };
 }
 
+export async function sendDMMessageWithAttachments(
+  dmChannelId: string,
+  workspaceId: string,
+  content: string,
+  attachments: { fileName: string; fileType: string; fileSize: number; storagePath: string }[]
+) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect('/auth/login');
+
+  const trimmed = content.trim();
+  if (!trimmed && attachments.length === 0) {
+    return { error: 'Message cannot be empty' };
+  }
+
+  const { data: message, error } = await supabase
+    .from('messages')
+    .insert({
+      dm_channel_id: dmChannelId,
+      workspace_id: workspaceId,
+      user_id: user.id,
+      content: trimmed || '',
+    })
+    .select('id')
+    .single();
+
+  if (error) {
+    return { error: error.message };
+  }
+
+  if (attachments.length > 0) {
+    const attachmentInserts = attachments.map((a) => ({
+      message_id: message.id,
+      file_name: a.fileName,
+      file_type: a.fileType,
+      file_size: a.fileSize,
+      storage_path: a.storagePath,
+    }));
+
+    const { error: attachError } = await supabase
+      .from('attachments')
+      .insert(attachmentInserts);
+
+    if (attachError) {
+      return { error: attachError.message };
+    }
+  }
+
+  return { success: true, messageId: message.id };
+}
+
 export async function sendDMReply(
   dmChannelId: string,
   workspaceId: string,

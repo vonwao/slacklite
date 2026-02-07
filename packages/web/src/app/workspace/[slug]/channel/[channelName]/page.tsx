@@ -92,6 +92,14 @@ export default async function ChannelPage({
         .in('thread_id', messageIds)
     : { data: [] };
 
+  // Fetch attachments for these messages
+  const { data: attachments } = messageIds.length > 0
+    ? await supabase
+        .from('attachments')
+        .select('*')
+        .in('message_id', messageIds)
+    : { data: [] };
+
   // Build a map of thread_id -> { count, lastReplyAt }
   const threadInfo: Record<string, { count: number; lastReplyAt: string }> = {};
   for (const reply of replyCounts ?? []) {
@@ -132,6 +140,7 @@ export default async function ChannelPage({
         channelName={channel.name}
         initialMessages={messages ?? []}
         initialReactions={reactions ?? []}
+        initialAttachments={attachments ?? []}
         initialThreadInfo={threadInfo}
         currentUserId={user.id}
         currentUserDisplayName={userProfile?.display_name || userProfile?.email || 'Unknown'}

@@ -153,6 +153,85 @@ export async function sendReply(channelId: string, workspaceId: string, threadId
   return { success: true };
 }
 
+export async function saveAttachment(
+  messageId: string,
+  fileName: string,
+  fileType: string,
+  fileSize: number,
+  storagePath: string
+) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect('/auth/login');
+
+  const { error } = await supabase
+    .from('attachments')
+    .insert({
+      message_id: messageId,
+      file_name: fileName,
+      file_type: fileType,
+      file_size: fileSize,
+      storage_path: storagePath,
+    });
+
+  if (error) {
+    return { error: error.message };
+  }
+
+  return { success: true };
+}
+
+export async function sendMessageWithAttachments(
+  channelId: string,
+  workspaceId: string,
+  content: string,
+  attachments: { fileName: string; fileType: string; fileSize: number; storagePath: string }[]
+) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect('/auth/login');
+
+  const trimmed = content.trim();
+  if (!trimmed && attachments.length === 0) {
+    return { error: 'Message cannot be empty' };
+  }
+
+  const { data: message, error } = await supabase
+    .from('messages')
+    .insert({
+      channel_id: channelId,
+      workspace_id: workspaceId,
+      user_id: user.id,
+      content: trimmed || '',
+    })
+    .select('id')
+    .single();
+
+  if (error) {
+    return { error: error.message };
+  }
+
+  if (attachments.length > 0) {
+    const attachmentInserts = attachments.map((a) => ({
+      message_id: message.id,
+      file_name: a.fileName,
+      file_type: a.fileType,
+      file_size: a.fileSize,
+      storage_path: a.storagePath,
+    }));
+
+    const { error: attachError } = await supabase
+      .from('attachments')
+      .insert(attachmentInserts);
+
+    if (attachError) {
+      return { error: attachError.message };
+    }
+  }
+
+  return { success: true, messageId: message.id };
+}
+
 export async function toggleReaction(messageId: string, emoji: string) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
