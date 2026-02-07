@@ -1,10 +1,33 @@
-.runr/runs/
-.runr-worktrees/
-.runr/orchestrations/
-.runr/task-status.json
+# Dependencies
 node_modules/
+.pnpm-store/
+
+# Build
 .next/
-.env*.local
-*.log
-.DS_Store
 dist/
+out/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Supabase
+supabase/.temp/
+
+# next-task
+.agent/
+LOG.md
+
+# Misc
+*.log
+.vercel

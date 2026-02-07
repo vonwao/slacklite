@@ -2,289 +2,105 @@
 
 A lightweight, self-hosted Slack alternative for small teams.
 
-## Current Focus
-> MVP: Core chat functionality with real-time messaging
-
 ---
 
-## Phase 1: Foundation [1/6]
+## Phase 1: Foundation
 
-### 1.1 Project Setup
-- [x] Initialize Next.js 14+ with TypeScript and App Router ✅
-- [x] Set up Tailwind CSS + shadcn/ui ✅
-- [x] Configure ESLint + Prettier ✅ (ESLint via Next.js)
-- [x] Create monorepo structure: `packages/core`, `packages/web` ✅
-- [x] Add PWA manifest for installability ✅
-- [x] Create README.md with project vision ✅
-
+### ✅ T1: Project Setup @claude
+**Commit:** `chore: initialize next.js project with tailwind and shadcn`
+Set up Next.js 14+ with TypeScript, Tailwind, shadcn/ui, and pnpm monorepo.
 **Spec:** specs/project-setup.md
 
-### 1.2 Database Schema
-- [ ] Design Postgres schema for multi-tenant support
-- [ ] Tables: workspaces, users, workspace_members, channels, messages, threads
-- [ ] Set up Supabase project (local dev with Docker)
-- [ ] Create migration files
-- [ ] Add RLS (Row Level Security) policies for workspace isolation
-- [ ] Seed script with sample data
-
+### T2: Database Schema @claude
+**Commit:** `feat: add database schema with migrations`
+**Depends:** T1
+Create Postgres schema for workspaces, users, channels, messages. Set up Supabase local with Docker. Add RLS policies.
 **Spec:** specs/database-schema.md
 
-### 1.3 Authentication
-- [ ] Supabase Auth setup with email/password
-- [ ] Add Google OAuth (optional but easy with Supabase)
-- [ ] Login/signup pages
-- [ ] Protected routes middleware
-- [ ] User profile page (avatar, display name)
-- [ ] Session handling with @supabase/ssr
-
+### T3: Authentication @claude
+**Commit:** `feat: add supabase auth with login/signup`
+**Depends:** T2
+Supabase Auth with email/password. Login/signup pages. Protected routes middleware.
 **Spec:** specs/authentication.md
 
-### 1.4 Workspace Management
-- [ ] Create workspace flow
-- [ ] Workspace settings page
-- [ ] Invite members (email invite)
-- [ ] Join workspace via invite link
-- [ ] Member list with roles (owner, admin, member)
-- [ ] Leave/remove member functionality
-
+### T4: Workspace Management @claude
+**Commit:** `feat: add workspace CRUD and member management`
+**Depends:** T3
+Create workspace flow. Invite members. Member list with roles.
 **Spec:** specs/workspace-management.md
 
-### 1.5 Channel System
-- [ ] Create channel (name, description, public/private)
-- [ ] Channel list sidebar
-- [ ] Channel settings (edit, archive)
-- [ ] Channel members (for private channels)
-- [ ] Default #general channel on workspace creation
-- [ ] Unread indicators
-
+### T5: Channel System @claude
+**Commit:** `feat: add channels with public/private support`
+**Depends:** T4
+Create channel. Channel list sidebar. Default #general on workspace creation.
 **Spec:** specs/channels.md
 
-### 1.6 Core UI Layout
-- [ ] Slack-like 3-column layout (workspaces | channels | messages)
-- [ ] Responsive design (mobile: drawer navigation)
-- [ ] Dark/light mode toggle
-- [ ] Keyboard navigation (Cmd+K for search, etc.)
-- [ ] Loading states and skeletons
-
+### T6: Core UI Layout @claude
+**Commit:** `feat: add slack-like 3-column layout`
+**Depends:** T5
+3-column layout (workspaces | channels | messages). Responsive. Dark/light mode.
 **Spec:** specs/ui-layout.md
 
 ---
 
-## Phase 2: Messaging [0/6]
+## Phase 2: Messaging
 
-### 2.1 Basic Messages
-- [ ] Message input with composer
-- [ ] Send message to channel
-- [ ] Display messages in chronological order
-- [ ] Message timestamps (relative: "2 min ago")
-- [ ] Message grouping by sender (consecutive messages)
-- [ ] Scroll to bottom on new message
+### T7: Basic Messages @claude
+**Commit:** `feat: add message composer and display`
+**Depends:** T6
+Message input. Send to channel. Display chronologically. Message grouping.
 
-**Spec:** specs/basic-messages.md
+### T8: Real-time with Supabase @claude
+**Commit:** `feat: add real-time messaging with supabase`
+**Depends:** T7
+Subscribe to channel messages. Typing indicators. Online presence.
 
-### 2.2 Real-time with Supabase
-- [ ] Subscribe to channel messages (Postgres Changes)
-- [ ] Optimistic UI updates
-- [ ] Handle reconnection gracefully
-- [ ] Typing indicators (Broadcast)
-- [ ] Online presence (Presence)
-- [ ] Unread message count updates
+### T9: Rich Text & Markdown @claude
+**Commit:** `feat: add markdown rendering and emoji`
+**Depends:** T8
+Markdown in messages. Emoji picker. Reactions. Edit/delete.
 
-**Spec:** specs/realtime.md
+### T10: Threads @claude
+**Commit:** `feat: add slack-style threaded replies`
+**Depends:** T9
+Reply to message. Thread panel. "X replies" indicator.
 
-### 2.3 Rich Text & Markdown
-- [ ] Markdown rendering in messages (bold, italic, code, links)
-- [ ] Code blocks with syntax highlighting
-- [ ] Link previews (unfurling) - basic
-- [ ] Emoji picker
-- [ ] Emoji reactions on messages
-- [ ] Edit message (with "edited" indicator)
-- [ ] Delete message
+### T11: Direct Messages @claude
+**Commit:** `feat: add DMs and group DMs`
+**Depends:** T10
+Start DM. DM list. Group DMs.
 
-**Spec:** specs/rich-text.md
-
-### 2.4 Threads
-- [ ] Reply to message (opens thread panel)
-- [ ] Thread view (side panel)
-- [ ] "X replies" indicator on parent message
-- [ ] Thread notifications
-- [ ] "Also send to channel" option
-- [ ] Thread participants list
-
-**Spec:** specs/threads.md
-
-### 2.5 Direct Messages
-- [ ] Start DM with user
-- [ ] DM list in sidebar
-- [ ] Group DMs (2-8 people)
-- [ ] DM unread indicators
-- [ ] Online status in DM list
-
-**Spec:** specs/direct-messages.md
-
-### 2.6 Mentions & Notifications
-- [ ] @username mentions with autocomplete
-- [ ] @channel and @here mentions
-- [ ] Highlight messages that mention you
-- [ ] Notification preferences (all, mentions, none)
-- [ ] Desktop notifications (browser API)
-- [ ] Notification sound
-
-**Spec:** specs/notifications.md
+### T12: Mentions & Notifications @claude
+**Commit:** `feat: add @mentions and notifications`
+**Depends:** T11
+@username autocomplete. @channel/@here. Desktop notifications.
 
 ---
 
-## Phase 3: Files & Search [0/4]
+## Phase 3: Files & Search
 
-### 3.1 File Uploads
-- [ ] Upload images (paste, drag-drop, button)
-- [ ] Image preview in messages
-- [ ] Upload other files (PDF, docs, etc.)
-- [ ] File size limits
-- [ ] Supabase Storage integration
-- [ ] Image lightbox viewer
+### T13: File Uploads @claude
+**Commit:** `feat: add file uploads with supabase storage`
+**Depends:** T12
+Upload images. Drag-drop. Supabase Storage.
 
-**Spec:** specs/file-uploads.md
+### T14: Search @claude
+**Commit:** `feat: add full-text message search`
+**Depends:** T13
+Postgres FTS. Search UI. Filter by channel/user.
 
-### 3.2 Search
-- [ ] Full-text search in messages (Postgres FTS)
-- [ ] Search UI (Cmd+K or search bar)
-- [ ] Filter by channel, user, date
-- [ ] Search result highlighting
-- [ ] Jump to message in context
-
-**Spec:** specs/search.md
-
-### 3.3 Message History
-- [ ] Infinite scroll (load older messages)
-- [ ] "Jump to date" picker
-- [ ] Pin messages to channel
-- [ ] Bookmarked/saved messages
-- [ ] Message link (shareable URL)
-
-**Spec:** specs/message-history.md
-
-### 3.4 User Profiles
-- [ ] Profile popup on avatar click
-- [ ] Custom status ("In a meeting", "Vacationing")
-- [ ] Timezone display
-- [ ] "Message" button from profile
-- [ ] Admin: edit other users
-
-**Spec:** specs/user-profiles.md
+### T15: Message History @claude
+**Commit:** `feat: add infinite scroll and pinned messages`
+**Depends:** T14
+Infinite scroll. Pin messages. Bookmarks.
 
 ---
 
-## Phase 4: Polish & Production [0/5]
+## Backlog
 
-### 4.1 Performance
-- [ ] Message virtualization (react-window or similar)
-- [ ] Image lazy loading
-- [ ] Bundle optimization
-- [ ] Database query optimization
-- [ ] Connection pooling (for self-hosted)
-
-### 4.2 PWA & Offline
-- [ ] Service worker for offline support
-- [ ] Cache recent messages
-- [ ] Queue messages when offline
-- [ ] App install prompt
-- [ ] Push notifications (web push)
-
-### 4.3 Self-Hosted Setup
-- [ ] Docker Compose for full stack
-- [ ] Environment configuration guide
-- [ ] Supabase self-hosted integration
-- [ ] SMTP configuration for emails
-- [ ] Backup/restore documentation
-
-### 4.4 Documentation
-- [ ] User guide
-- [ ] Admin guide (self-hosting)
-- [ ] API documentation
-- [ ] Contributing guide
-- [ ] Architecture overview
-
-### 4.5 Testing
-- [ ] Unit tests for core logic
-- [ ] Integration tests for API
-- [ ] E2E tests (Playwright)
-- [ ] Real-time functionality tests
-- [ ] Mobile responsive tests
-
----
-
-## Future (Post-MVP)
-
-### SaaS Features
-- [ ] Multi-workspace per user
-- [ ] Billing (Stripe integration)
-- [ ] Usage limits per plan
-- [ ] Onboarding flow
-- [ ] Analytics dashboard
-
-### Integrations
-- [ ] Webhooks (incoming/outgoing)
-- [ ] Slash commands
-- [ ] Bot framework
-- [ ] GitHub integration
-- [ ] Calendar integration
-
-### Desktop App
-- [ ] Tauri wrapper
-- [ ] Native notifications
-- [ ] Menu bar presence
-- [ ] Auto-launch option
-
-### Mobile App
-- [ ] Capacitor wrapper (or React Native)
-- [ ] Push notifications
-- [ ] Share extension
-- [ ] Offline mode
-
-### Advanced Features
-- [ ] Voice messages
-- [ ] Huddles (voice calls)
-- [ ] Screen sharing
-- [ ] Guest access
-- [ ] Message scheduling
-- [ ] Workflow builder
-
----
-
-## Tech Stack
-
-| Layer | Technology |
-|-------|------------|
-| Framework | Next.js 14+ (App Router) |
-| Language | TypeScript |
-| Styling | Tailwind CSS + shadcn/ui |
-| Database | Postgres (via Supabase) |
-| Auth | Supabase Auth |
-| Real-time | Supabase Realtime |
-| Storage | Supabase Storage |
-| Deployment | Vercel (SaaS) / Docker (self-hosted) |
-
----
-
-## Architecture Notes
-
-### Multi-tenancy Strategy
-- Workspace ID on all tables
-- RLS policies enforce workspace isolation
-- Users can belong to multiple workspaces (future SaaS)
-- Invite-only access model
-
-### Real-time Strategy
-- **Postgres Changes**: Message CRUD, channel updates
-- **Broadcast**: Typing indicators, ephemeral events
-- **Presence**: Online/offline status per channel
-
-### File Storage
-- Supabase Storage with workspace-prefixed paths
-- Signed URLs for private files
-- Image optimization via Next.js Image
-
----
-
-*Last updated: 2026-02-06*
+- User profiles with status
+- Performance optimizations
+- PWA offline support
+- Self-hosted Docker setup
+- Desktop app (Tauri)
+- Mobile app (Capacitor)
