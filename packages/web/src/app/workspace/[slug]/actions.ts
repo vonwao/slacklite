@@ -232,6 +232,36 @@ export async function sendMessageWithAttachments(
   return { success: true, messageId: message.id };
 }
 
+export async function searchMessages(
+  workspaceId: string,
+  query: string,
+  filters?: { channelId?: string; userId?: string }
+) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect('/auth/login');
+
+  const trimmed = query.trim();
+  if (!trimmed) {
+    return { results: [] };
+  }
+
+  const { data, error } = await supabase.rpc('search_messages', {
+    p_workspace_id: workspaceId,
+    p_query: trimmed,
+    p_channel_id: filters?.channelId || null,
+    p_user_id: filters?.userId || null,
+    p_limit: 30,
+    p_offset: 0,
+  });
+
+  if (error) {
+    return { error: error.message, results: [] };
+  }
+
+  return { results: data ?? [] };
+}
+
 export async function toggleReaction(messageId: string, emoji: string) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();

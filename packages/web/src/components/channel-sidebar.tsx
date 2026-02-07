@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { Hash, Lock, ChevronDown, Settings, Circle, MessageCircle, Users } from 'lucide-react';
 import { CreateChannelDialog } from '@/components/create-channel-dialog';
 import { NewDMDialog } from '@/components/new-dm-dialog';
+import { SearchDialog } from '@/components/search-dialog';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { cn } from '@/lib/utils';
 import { usePresenceContext } from '@/components/presence-provider';
@@ -68,6 +69,15 @@ export function ChannelSidebar({
             </Link>
           )}
         </div>
+      </div>
+
+      {/* Search */}
+      <div className="px-3 py-2">
+        <SearchDialog
+          workspace={workspace}
+          channels={channels}
+          workspaceUsers={workspaceUsers}
+        />
       </div>
 
       {/* Channel + DM list */}
