@@ -1,0 +1,24 @@
+{
+  "name": "slacklite",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A lightweight, self-hosted Slack alternative for small teams",
+  "scripts": {
+    "dev": "pnpm --filter @slacklite/web dev",
+    "build": "pnpm --filter @slacklite/web build",
+    "lint": "pnpm --filter @slacklite/web lint",
+    "supabase:start": "supabase start",
+    "supabase:stop": "supabase stop"
+  },
+  "keywords": [
+    "slack",
+    "chat",
+    "team",
+    "self-hosted"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "supabase": "^2.75.5"
+  }
+}
