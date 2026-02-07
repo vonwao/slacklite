@@ -59,13 +59,13 @@ export default async function WorkspaceSettingsPage({
   const canManage = membership.role === 'owner' || membership.role === 'admin';
 
   return (
-    <div className="flex-1 overflow-y-auto bg-slate-800 py-8">
+    <div className="flex-1 overflow-y-auto bg-background py-8">
       <div className="w-full max-w-2xl mx-auto px-4 space-y-4">
         <div className="flex items-center gap-3">
-          <Link href={`/workspace/${slug}`} className="text-slate-400 hover:text-white transition-colors">
+          <Link href={`/workspace/${slug}`} className="text-muted-foreground hover:text-foreground transition-colors">
             <ArrowLeft className="size-5" />
           </Link>
-          <h1 className="text-lg font-semibold text-white">Workspace Settings</h1>
+          <h1 className="text-lg font-semibold text-foreground">Workspace Settings</h1>
         </div>
 
         {canManage && (

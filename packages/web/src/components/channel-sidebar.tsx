@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Hash, Lock, ChevronDown, Settings } from 'lucide-react';
 import { CreateChannelDialog } from '@/components/create-channel-dialog';
+import { ThemeToggle } from '@/components/theme-toggle';
+import { cn } from '@/lib/utils';
 
 interface ChannelItem {
   id: string;
@@ -23,41 +25,53 @@ export function ChannelSidebar({
   const pathname = usePathname();
 
   return (
-    <div className="flex h-full w-64 flex-col bg-slate-900 text-slate-300">
+    <div className="flex h-full w-64 flex-col border-r border-border bg-sidebar text-sidebar-foreground">
       {/* Workspace header */}
-      <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
-        <Link href={`/workspace/${workspace.slug}`} className="flex items-center gap-2 hover:text-white transition-colors">
-          <div className="flex size-7 items-center justify-center rounded bg-gradient-to-br from-purple-500 to-pink-500 text-white font-bold text-xs">
-            {workspace.name.charAt(0).toUpperCase()}
-          </div>
-          <span className="font-semibold text-white text-sm truncate">{workspace.name}</span>
-          <ChevronDown className="size-3.5 text-slate-400 shrink-0" />
+      <div className="flex items-center justify-between border-b border-border px-4 py-3">
+        <Link
+          href={`/workspace/${workspace.slug}`}
+          className="flex items-center gap-2 hover:opacity-80 transition-opacity"
+        >
+          <span className="font-semibold text-sm truncate">
+            {workspace.name}
+          </span>
+          <ChevronDown className="size-3.5 text-muted-foreground shrink-0" />
         </Link>
-        {(role === 'owner' || role === 'admin') && (
-          <Link href={`/workspace/${workspace.slug}/settings`} className="text-slate-400 hover:text-white transition-colors">
-            <Settings className="size-4" />
-          </Link>
-        )}
+        <div className="flex items-center gap-1">
+          <ThemeToggle />
+          {(role === 'owner' || role === 'admin') && (
+            <Link
+              href={`/workspace/${workspace.slug}/settings`}
+              className="flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
+            >
+              <Settings className="size-4" />
+            </Link>
+          )}
+        </div>
       </div>
 
       {/* Channel list */}
       <div className="flex-1 overflow-y-auto px-2 py-3">
         <div className="flex items-center justify-between px-2 mb-1">
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Channels</span>
+          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Channels
+          </span>
           <CreateChannelDialog workspaceId={workspace.id} slug={workspace.slug} />
         </div>
         <div className="mt-1 space-y-0.5">
           {channels.map((channel) => {
-            const isActive = pathname === `/workspace/${workspace.slug}/channel/${channel.name}`;
+            const isActive =
+              pathname === `/workspace/${workspace.slug}/channel/${channel.name}`;
             return (
               <Link
                 key={channel.id}
                 href={`/workspace/${workspace.slug}/channel/${channel.name}`}
-                className={`flex items-center gap-2 rounded-md px-2 py-1 text-sm transition-colors ${
+                className={cn(
+                  'flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors',
                   isActive
-                    ? 'bg-purple-600/30 text-white font-medium'
-                    : 'text-slate-400 hover:bg-white/5 hover:text-slate-200'
-                }`}
+                    ? 'bg-accent text-accent-foreground font-medium'
+                    : 'text-muted-foreground hover:bg-accent/50 hover:text-accent-foreground'
+                )}
               >
                 {channel.is_private ? (
                   <Lock className="size-3.5 shrink-0" />

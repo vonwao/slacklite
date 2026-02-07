@@ -36,9 +36,9 @@ export default async function WorkspacePage({
 
   // No channels yet — show a welcome message
   return (
-    <div className="flex flex-1 items-center justify-center bg-slate-800 text-slate-400">
+    <div className="flex flex-1 items-center justify-center bg-background text-muted-foreground">
       <div className="text-center space-y-2">
-        <h2 className="text-lg font-medium text-white">Welcome to your workspace</h2>
+        <h2 className="text-lg font-medium text-foreground">Welcome to your workspace</h2>
         <p className="text-sm">Create a channel to get started.</p>
       </div>
     </div>

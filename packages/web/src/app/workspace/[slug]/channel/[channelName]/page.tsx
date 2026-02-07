@@ -48,47 +48,47 @@ export default async function ChannelPage({
   }
 
   return (
-    <div className="flex flex-1 flex-col bg-slate-800">
+    <div className="flex flex-1 flex-col bg-background">
       {/* Channel header */}
-      <div className="flex items-center justify-between border-b border-white/10 px-6 py-3">
+      <div className="flex items-center justify-between border-b border-border px-6 py-3">
         <div className="flex items-center gap-2">
           {channel.is_private ? (
-            <Lock className="size-4 text-slate-400" />
+            <Lock className="size-4 text-muted-foreground" />
           ) : (
-            <Hash className="size-4 text-slate-400" />
+            <Hash className="size-4 text-muted-foreground" />
           )}
-          <h1 className="font-semibold text-white">{channel.name}</h1>
+          <h1 className="font-semibold text-foreground">{channel.name}</h1>
           {channel.description && (
-            <span className="text-sm text-slate-400 ml-2 border-l border-white/10 pl-2">
+            <span className="text-sm text-muted-foreground ml-2 border-l border-border pl-2">
               {channel.description}
             </span>
           )}
         </div>
-        <div className="flex items-center gap-1 text-slate-400 text-sm">
+        <div className="flex items-center gap-1 text-muted-foreground text-sm">
           <Users className="size-4" />
           <span>{memberCount}</span>
         </div>
       </div>
 
       {/* Message area placeholder */}
-      <div className="flex flex-1 items-center justify-center text-slate-500">
+      <div className="flex flex-1 items-center justify-center text-muted-foreground">
         <div className="text-center space-y-2">
-          <div className="flex items-center justify-center gap-2 text-2xl font-bold text-white">
+          <div className="flex items-center justify-center gap-2 text-2xl font-bold text-foreground">
             {channel.is_private ? <Lock className="size-6" /> : <Hash className="size-6" />}
             {channel.name}
           </div>
           {channel.description && (
-            <p className="text-sm text-slate-400">{channel.description}</p>
+            <p className="text-sm text-muted-foreground">{channel.description}</p>
           )}
           <p className="text-sm">
-            This is the beginning of the <strong className="text-slate-300">#{channel.name}</strong> channel.
+            This is the beginning of the <strong className="text-foreground">#{channel.name}</strong> channel.
           </p>
         </div>
       </div>
 
       {/* Message input placeholder */}
       <div className="px-4 pb-4">
-        <div className="rounded-lg border border-white/10 bg-slate-700/50 px-4 py-3 text-sm text-slate-400">
+        <div className="rounded-lg border border-border bg-muted px-4 py-3 text-sm text-muted-foreground">
           Message #{channel.name}
         </div>
       </div>

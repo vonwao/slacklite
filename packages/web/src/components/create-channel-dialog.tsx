@@ -48,7 +48,7 @@ export function CreateChannelDialog({
   return (
     <Dialog open={open} onOpenChange={(v) => { setOpen(v); setError(null); setIsPrivate(false); }}>
       <DialogTrigger asChild>
-        <button className="flex size-5 items-center justify-center rounded hover:bg-white/10 text-slate-400 hover:text-white transition-colors">
+        <button className="flex size-5 items-center justify-center rounded hover:bg-accent text-muted-foreground hover:text-accent-foreground transition-colors">
           <Plus className="size-3.5" />
         </button>
       </DialogTrigger>

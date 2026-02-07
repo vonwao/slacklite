@@ -35,7 +35,7 @@ export default async function Home() {
     }) ?? [];
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-background via-purple-950/20 to-background">
       <div className="w-full max-w-lg mx-4 space-y-6">
         <Card>
           <CardHeader className="text-center">
@@ -86,7 +86,7 @@ export default async function Home() {
         </Card>
         <div className="text-center">
           <form>
-            <Button formAction={signout} variant="ghost" size="sm" className="text-slate-400 hover:text-white">
+            <Button formAction={signout} variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">
               Sign Out
             </Button>
           </form>
