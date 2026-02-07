@@ -1,6 +1,8 @@
 import { createClient } from '@/lib/supabase/server';
 import { redirect, notFound } from 'next/navigation';
 import { Hash, Lock, Users } from 'lucide-react';
+import { MessageList } from '@/components/message-list';
+import { MessageComposer } from '@/components/message-composer';
 
 export default async function ChannelPage({
   params,
@@ -47,6 +49,15 @@ export default async function ChannelPage({
     memberCount = count ?? 0;
   }
 
+  // Fetch messages with user data
+  const { data: messages } = await supabase
+    .from('messages')
+    .select('*, user:users(*)')
+    .eq('channel_id', channel.id)
+    .is('thread_id', null)
+    .order('created_at', { ascending: true })
+    .limit(100);
+
   return (
     <div className="flex flex-1 flex-col bg-background">
       {/* Channel header */}
@@ -70,28 +81,18 @@ export default async function ChannelPage({
         </div>
       </div>
 
-      {/* Message area placeholder */}
-      <div className="flex flex-1 items-center justify-center text-muted-foreground">
-        <div className="text-center space-y-2">
-          <div className="flex items-center justify-center gap-2 text-2xl font-bold text-foreground">
-            {channel.is_private ? <Lock className="size-6" /> : <Hash className="size-6" />}
-            {channel.name}
-          </div>
-          {channel.description && (
-            <p className="text-sm text-muted-foreground">{channel.description}</p>
-          )}
-          <p className="text-sm">
-            This is the beginning of the <strong className="text-foreground">#{channel.name}</strong> channel.
-          </p>
-        </div>
-      </div>
+      {/* Messages */}
+      <MessageList
+        channelId={channel.id}
+        initialMessages={messages ?? []}
+      />
 
-      {/* Message input placeholder */}
-      <div className="px-4 pb-4">
-        <div className="rounded-lg border border-border bg-muted px-4 py-3 text-sm text-muted-foreground">
-          Message #{channel.name}
-        </div>
-      </div>
+      {/* Message input */}
+      <MessageComposer
+        channelId={channel.id}
+        workspaceId={workspace.id}
+        channelName={channel.name}
+      />
     </div>
   );
 }

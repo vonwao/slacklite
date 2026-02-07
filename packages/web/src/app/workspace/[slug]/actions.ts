@@ -58,3 +58,29 @@ export async function createChannel(
   revalidatePath(`/workspace/${slug}`);
   return { success: true, channelId: channel.id };
 }
+
+export async function sendMessage(channelId: string, workspaceId: string, content: string) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect('/auth/login');
+
+  const trimmed = content.trim();
+  if (!trimmed) {
+    return { error: 'Message cannot be empty' };
+  }
+
+  const { error } = await supabase
+    .from('messages')
+    .insert({
+      channel_id: channelId,
+      workspace_id: workspaceId,
+      user_id: user.id,
+      content: trimmed,
+    });
+
+  if (error) {
+    return { error: error.message };
+  }
+
+  return { success: true };
+}
