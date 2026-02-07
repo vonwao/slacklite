@@ -13,6 +13,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { removeMember, updateMemberRole } from '@/app/workspace/actions';
 import { MoreHorizontal, Shield, ShieldCheck, User, UserMinus } from 'lucide-react';
+import { PresenceDot } from '@/components/presence-dot';
+import { usePresenceContext } from '@/components/presence-provider';
 
 interface Member {
   id: string;
@@ -62,6 +64,7 @@ export function MemberList({
   const router = useRouter();
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const canManage = currentUserRole === 'owner' || currentUserRole === 'admin';
+  const { isOnline } = usePresenceContext();
 
   async function handleRoleChange(userId: string, role: 'admin' | 'member') {
     setLoadingId(userId);
@@ -94,12 +97,18 @@ export function MemberList({
             className="flex items-center justify-between rounded-md px-3 py-2 hover:bg-muted/50"
           >
             <div className="flex items-center gap-3">
-              <Avatar size="default">
-                {member.user.avatar_url && (
-                  <AvatarImage src={member.user.avatar_url} alt={name} />
-                )}
-                <AvatarFallback>{getInitials(name)}</AvatarFallback>
-              </Avatar>
+              <div className="relative">
+                <Avatar size="default">
+                  {member.user.avatar_url && (
+                    <AvatarImage src={member.user.avatar_url} alt={name} />
+                  )}
+                  <AvatarFallback>{getInitials(name)}</AvatarFallback>
+                </Avatar>
+                <PresenceDot
+                  online={isOnline(member.user_id)}
+                  className="absolute -bottom-0.5 -right-0.5"
+                />
+              </div>
               <div>
                 <div className="flex items-center gap-2 text-sm font-medium">
                   {name}

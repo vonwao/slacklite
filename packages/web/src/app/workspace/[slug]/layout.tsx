@@ -3,6 +3,7 @@ import { redirect, notFound } from 'next/navigation';
 import { ChannelSidebar } from '@/components/channel-sidebar';
 import { WorkspaceSidebar } from '@/components/workspace-sidebar';
 import { MobileNavToggle } from '@/components/mobile-nav-toggle';
+import { PresenceProvider } from '@/components/presence-provider';
 
 export default async function WorkspaceLayout({
   children,
@@ -62,38 +63,40 @@ export default async function WorkspaceLayout({
     ?? [];
 
   return (
-    <div className="flex h-dvh bg-background">
-      {/* Column 1: Workspace sidebar (icons) - hidden on mobile */}
-      <div className="hidden md:flex">
-        <WorkspaceSidebar workspaces={workspaces} currentSlug={slug} />
-      </div>
+    <PresenceProvider workspaceId={workspace.id} currentUserId={user.id}>
+      <div className="flex h-dvh bg-background">
+        {/* Column 1: Workspace sidebar (icons) - hidden on mobile */}
+        <div className="hidden md:flex">
+          <WorkspaceSidebar workspaces={workspaces} currentSlug={slug} />
+        </div>
 
-      {/* Column 2: Channel sidebar - hidden on mobile, shown via sheet */}
-      <div className="hidden md:flex">
-        <ChannelSidebar
-          workspace={workspace}
-          channels={channels ?? []}
-          role={membership.role}
-        />
-      </div>
-
-      {/* Column 3: Main content */}
-      <main className="flex-1 flex flex-col overflow-hidden min-w-0">
-        {/* Mobile header */}
-        <div className="flex md:hidden items-center gap-2 border-b border-border px-3 py-2">
-          <MobileNavToggle
+        {/* Column 2: Channel sidebar - hidden on mobile, shown via sheet */}
+        <div className="hidden md:flex">
+          <ChannelSidebar
             workspace={workspace}
             channels={channels ?? []}
             role={membership.role}
-            workspaces={workspaces}
-            currentSlug={slug}
           />
-          <span className="font-semibold text-sm text-foreground truncate">
-            {workspace.name}
-          </span>
         </div>
-        {children}
-      </main>
-    </div>
+
+        {/* Column 3: Main content */}
+        <main className="flex-1 flex flex-col overflow-hidden min-w-0">
+          {/* Mobile header */}
+          <div className="flex md:hidden items-center gap-2 border-b border-border px-3 py-2">
+            <MobileNavToggle
+              workspace={workspace}
+              channels={channels ?? []}
+              role={membership.role}
+              workspaces={workspaces}
+              currentSlug={slug}
+            />
+            <span className="font-semibold text-sm text-foreground truncate">
+              {workspace.name}
+            </span>
+          </div>
+          {children}
+        </main>
+      </div>
+    </PresenceProvider>
   );
 }

@@ -2,10 +2,11 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Hash, Lock, ChevronDown, Settings } from 'lucide-react';
+import { Hash, Lock, ChevronDown, Settings, Circle } from 'lucide-react';
 import { CreateChannelDialog } from '@/components/create-channel-dialog';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { cn } from '@/lib/utils';
+import { usePresenceContext } from '@/components/presence-provider';
 
 interface ChannelItem {
   id: string;
@@ -23,6 +24,7 @@ export function ChannelSidebar({
   role: string;
 }) {
   const pathname = usePathname();
+  const { onlineCount } = usePresenceContext();
 
   return (
     <div className="flex h-full w-64 flex-col border-r border-border bg-sidebar text-sidebar-foreground">
@@ -82,6 +84,14 @@ export function ChannelSidebar({
               </Link>
             );
           })}
+        </div>
+      </div>
+
+      {/* Online presence count */}
+      <div className="border-t border-border px-4 py-2.5">
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <Circle className="size-2 fill-green-500 text-green-500" />
+          <span>{onlineCount} online</span>
         </div>
       </div>
     </div>

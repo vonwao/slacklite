@@ -9,9 +9,11 @@ interface MessageComposerProps {
   channelId: string;
   workspaceId: string;
   channelName: string;
+  onTyping?: () => void;
+  onStopTyping?: () => void;
 }
 
-export function MessageComposer({ channelId, workspaceId, channelName }: MessageComposerProps) {
+export function MessageComposer({ channelId, workspaceId, channelName, onTyping, onStopTyping }: MessageComposerProps) {
   const [content, setContent] = useState('');
   const [sending, setSending] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -26,12 +28,13 @@ export function MessageComposer({ channelId, workspaceId, channelName }: Message
 
     if (result.success) {
       setContent('');
+      onStopTyping?.();
       // Reset textarea height
       if (textareaRef.current) {
         textareaRef.current.style.height = 'auto';
       }
     }
-  }, [content, sending, channelId, workspaceId]);
+  }, [content, sending, channelId, workspaceId, onStopTyping]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -42,6 +45,11 @@ export function MessageComposer({ channelId, workspaceId, channelName }: Message
 
   const handleInput = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setContent(e.target.value);
+    if (e.target.value.trim()) {
+      onTyping?.();
+    } else {
+      onStopTyping?.();
+    }
     // Auto-resize textarea
     const textarea = e.target;
     textarea.style.height = 'auto';

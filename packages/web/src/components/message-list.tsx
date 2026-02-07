@@ -95,7 +95,7 @@ export function MessageList({ channelId, initialMessages }: MessageListProps) {
     bottomRef.current?.scrollIntoView();
   }, []);
 
-  // Subscribe to new messages via Supabase Realtime
+  // Subscribe to message changes via Supabase Realtime
   useEffect(() => {
     const supabase = createClient();
 
@@ -111,7 +111,6 @@ export function MessageList({ channelId, initialMessages }: MessageListProps) {
         },
         async (payload) => {
           const newMsg = payload.new as MessageWithUser;
-          // Fetch the user for this message
           const { data: user } = await supabase
             .from('users')
             .select('*')
@@ -123,10 +122,39 @@ export function MessageList({ channelId, initialMessages }: MessageListProps) {
           }
 
           setMessages((prev) => {
-            // Avoid duplicates
             if (prev.some((m) => m.id === newMsg.id)) return prev;
             return [...prev, newMsg];
           });
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'messages',
+          filter: `channel_id=eq.${channelId}`,
+        },
+        (payload) => {
+          const updated = payload.new as MessageWithUser;
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === updated.id ? { ...m, content: updated.content, is_edited: true, updated_at: updated.updated_at } : m
+            )
+          );
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'DELETE',
+          schema: 'public',
+          table: 'messages',
+          filter: `channel_id=eq.${channelId}`,
+        },
+        (payload) => {
+          const deleted = payload.old as { id: string };
+          setMessages((prev) => prev.filter((m) => m.id !== deleted.id));
         }
       )
       .subscribe();

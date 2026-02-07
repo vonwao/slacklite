@@ -1,8 +1,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { redirect, notFound } from 'next/navigation';
 import { Hash, Lock, Users } from 'lucide-react';
-import { MessageList } from '@/components/message-list';
-import { MessageComposer } from '@/components/message-composer';
+import { ChannelView } from '@/components/channel-view';
 
 export default async function ChannelPage({
   params,
@@ -32,6 +31,13 @@ export default async function ChannelPage({
     .single();
 
   if (!channel) notFound();
+
+  // Get current user profile
+  const { data: userProfile } = await supabase
+    .from('users')
+    .select('display_name, email')
+    .eq('id', user.id)
+    .single();
 
   // Get member count for this channel (for private: channel_members, for public: workspace_members)
   let memberCount = 0;
@@ -81,17 +87,14 @@ export default async function ChannelPage({
         </div>
       </div>
 
-      {/* Messages */}
-      <MessageList
-        channelId={channel.id}
-        initialMessages={messages ?? []}
-      />
-
-      {/* Message input */}
-      <MessageComposer
+      {/* Messages + typing + composer */}
+      <ChannelView
         channelId={channel.id}
         workspaceId={workspace.id}
         channelName={channel.name}
+        initialMessages={messages ?? []}
+        currentUserId={user.id}
+        currentUserDisplayName={userProfile?.display_name || userProfile?.email || 'Unknown'}
       />
     </div>
   );
